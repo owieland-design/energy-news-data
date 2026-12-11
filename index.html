@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eZ4I/o2OIqt8hkKMMzX6ShBzwcwsxh7wuWCQDct3k1w='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0Tq0K8n+Rd5qK4moeucc+p+dYznnM1Y2TLJHKsmLiRo='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · China</title>
 <style>
@@ -224,7 +224,7 @@
         Energiebehörde (NEA) und dem Statistikamt (NBS).</p>
     <div class="laenderzeile">
       <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
-      <nav class="laender" aria-label="Land"><a href="index.html" aria-current="page">China</a><a href="indien.html">Indien</a></nav>
+      <nav class="laender" aria-label="Land"><a href="china.html" aria-current="page">China</a><a href="indien.html">Indien</a></nav>
     </div>
   </div>
 </header>
@@ -885,7 +885,7 @@ function baue() {
   let warten;
   window.addEventListener("resize", () => { clearTimeout(warten); warten = setTimeout(zeichne, 150); });
 
-  // Sprungmarke in der Adresse (z. B. strom.html#diagramm-3): Die Abschnitte entstehen erst hier,
+  // Sprungmarke in der Adresse (z. B. china.html#diagramm-3): Die Abschnitte entstehen erst hier,
   // der Browser hat beim Laden noch nichts gefunden – deshalb jetzt dorthin springen.
   if (location.hash) {
     const ziel = document.getElementById(decodeURIComponent(location.hash.slice(1)));
