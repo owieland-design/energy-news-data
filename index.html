@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HGDvZsNDHgF7hdzNwTOP/wymmK2kWaD/ey8e45nw3SE='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eZ4I/o2OIqt8hkKMMzX6ShBzwcwsxh7wuWCQDct3k1w='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · China</title>
 <style>
@@ -74,7 +74,7 @@
   @media (max-width: 640px) { .kopf::after { background: rgba(10, 35, 66, 0.6); } .kopf-innen { padding: 28px var(--rand-innen) 24px; } }
   .kopf h1 { font-size: 30px; letter-spacing: 0.2px; margin-bottom: 10px; color: #ffffff; text-shadow: 0 1px 8px rgba(5, 20, 40, 0.5); }
   .kopf .unterzeile { color: #d6e8fb; margin: 0; text-shadow: 0 1px 6px rgba(5, 20, 40, 0.5); }
-  .laenderzeile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .laenderzeile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
   .laender { display: flex; gap: 6px; }
   .laender a { color: #d6e8fb; text-decoration: none; font-size: 14px; font-weight: 600; padding: 4px 12px;
                border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
@@ -86,6 +86,7 @@
   .spalten { display: grid; grid-template-columns: minmax(0, 1fr) 350px; column-gap: 20px;
             grid-template-areas: "oben news" "rest news"; }
   .oben { grid-area: oben; } .rest { grid-area: rest; min-width: 0; }
+  .spalten.ohne-news { grid-template-columns: minmax(0, 1fr); grid-template-areas: "oben" "rest"; }
   .news { grid-area: news; align-self: start; position: sticky; top: 60px; max-height: calc(100vh - 76px);
           overflow: auto; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px;
           padding: 14px 16px; margin-top: 16px; }
@@ -219,11 +220,11 @@
       <h1>Energy-NEWS&amp;DATA</h1>
       <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
     </div>
-    <div class="laenderzeile">
-      <!-- Länderauswahl: weitere Länder (z. B. Indien, USA) kommen als weitere Links dazu -->
-      <nav class="laender" aria-label="Land"><a href="index.html" aria-current="page">China</a></nav>
-      <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zu Chinas Stromversorgung – direkt von der
+    <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zu Chinas Stromversorgung – direkt von der
         Energiebehörde (NEA) und dem Statistikamt (NBS).</p>
+    <div class="laenderzeile">
+      <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
+      <nav class="laender" aria-label="Land"><a href="index.html" aria-current="page">China</a><a href="indien.html">Indien</a></nav>
     </div>
   </div>
 </header>
@@ -273,7 +274,7 @@
 const DATEN = JSON.parse(document.getElementById("daten").textContent);
 const SVG = "http://www.w3.org/2000/svg";
 const ERLAUBTE_LINKS = ["https://www.nea.gov.cn/", "https://obor.nea.gov.cn/", "https://www.ndrc.gov.cn/", "https://www.gov.cn/",
-  "https://www.stats.gov.cn/"];
+  "https://www.stats.gov.cn/", "https://www.pib.gov.in/", "https://npp.gov.in/"];
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
 // ---------- Hilfsfunktionen ----------
@@ -665,6 +666,7 @@ function beilageName(titel, weitere) {
 
 function newsKasten(eintraege) {
   const liste = document.getElementById("news-liste");
+  if (!liste) return;   // Seite ohne Neuigkeiten-Kasten (z. B. Indien)
   for (const n of eintraege) {
     const li = el("li", { class: "news-eintrag" });
     const kopf = el("div", { class: "news-kopf" });
