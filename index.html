@@ -82,6 +82,10 @@
   .laender a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
   .kopf .modus-knopf { color: #ffffff; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.35); }
   .kopf .modus-knopf:hover { background: rgba(255, 255, 255, 0.22); }
+  .modus-bereich { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .kopf .aktualisiert { color: #d6e8fb; font-size: 11.5px; line-height: 1.3; text-align: right;
+                        white-space: nowrap; text-shadow: 0 1px 6px rgba(5, 20, 40, 0.5); }
+  @media (max-width: 640px) { .kopf .aktualisiert { white-space: normal; max-width: 70px; } }
   /* Zwei Spalten: Inhalt links, Neuigkeiten rechts (bleibt beim Scrollen stehen) */
   .spalten { display: grid; grid-template-columns: minmax(0, 1fr) 350px; column-gap: 20px;
             grid-template-areas: "oben news" "rest news"; }
@@ -218,7 +222,10 @@
   <div class="kopf-innen">
     <div class="kopfzeile">
       <h1>Energy-NEWS&amp;DATA</h1>
-      <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
+      <div class="modus-bereich">
+        <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-12T17:08">12.12.2026, 17:08 Uhr</time></span>
+      </div>
     </div>
     <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zu Chinas Stromversorgung – direkt von der
         Energiebehörde (NEA) und dem Statistikamt (NBS).</p>
