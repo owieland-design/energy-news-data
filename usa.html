@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I0CPng+8vj15LMfiS+J1qxiU5siQQ+K3q5w+x9C9VOM='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IrU6S9P2shxUEQGnGJKw4Ai4KcqoA2U38Y2I/LCf/Rs='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · USA</title>
 <style>
@@ -224,14 +224,14 @@
       <h1>Energy-NEWS&amp;DATA</h1>
       <div class="modus-bereich">
         <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
-        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-13T19:04">13.12.2026, 19:04 Uhr</time></span>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-13T20:34">13.12.2026, 20:34 Uhr</time></span>
       </div>
     </div>
     <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zur Stromversorgung der USA – direkt von der Energiestatistikbehörde
         EIA und dem Energieministerium (DOE).</p>
     <div class="laenderzeile">
       <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
-      <nav class="laender" aria-label="Land"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html" aria-current="page">USA</a></nav>
+      <nav class="laender" aria-label="Land"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html" aria-current="page">USA</a><a href="eu.html">EU</a></nav>
     </div>
   </div>
 </header>
@@ -285,7 +285,8 @@ const DATEN = JSON.parse(document.getElementById("daten").textContent);
 const SVG = "http://www.w3.org/2000/svg";
 const ERLAUBTE_LINKS = ["https://www.nea.gov.cn/", "https://obor.nea.gov.cn/", "https://www.ndrc.gov.cn/", "https://www.gov.cn/",
   "https://www.stats.gov.cn/", "https://www.pib.gov.in/", "https://npp.gov.in/", "https://www.eia.gov/",
-  "https://www.energy.gov/"];
+  "https://www.energy.gov/", "https://www.energy-charts.info/", "https://ec.europa.eu/eurostat/",
+  "https://eur-lex.europa.eu/"];
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
 // ---------- Hilfsfunktionen ----------
@@ -842,13 +843,17 @@ function baue() {
   newsKasten(DATEN.news);
 
   const plan = document.getElementById("planziele");
-  const planBox = el("div", { class: "plan-box" });
-  planBox.appendChild(planTabelle(DATEN.planziele));
-  plan.appendChild(planBox);
-  const belege = el("details");
-  belege.appendChild(el("summary", {}, "Originalzitate und Quellen"));
-  belege.appendChild(planBelege(DATEN.planziele));
-  plan.appendChild(belege);
+  if (!DATEN.planziele.length) {
+    plan.remove();   // noch keine Ziele erfasst (z. B. EU) → Abschnitt und Menüpunkt entfallen
+  } else {
+    const planBox = el("div", { class: "plan-box" });
+    planBox.appendChild(planTabelle(DATEN.planziele));
+    plan.appendChild(planBox);
+    const belege = el("details");
+    belege.appendChild(el("summary", {}, "Originalzitate und Quellen"));
+    belege.appendChild(planBelege(DATEN.planziele));
+    plan.appendChild(belege);
+  }
 
   const bereich = document.getElementById("diagramme");
   const zeichner = [];
