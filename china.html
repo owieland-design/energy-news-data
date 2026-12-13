@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0Tq0K8n+Rd5qK4moeucc+p+dYznnM1Y2TLJHKsmLiRo='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MV4Hdm8XIIdqBTS5cUsoTz4f4IPXaMVcMI6/7gsMA3w='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · China</title>
 <style>
@@ -224,14 +224,14 @@
       <h1>Energy-NEWS&amp;DATA</h1>
       <div class="modus-bereich">
         <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
-        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-13T10:08">13.12.2026, 10:08 Uhr</time></span>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-13T15:00">13.12.2026, 15:00 Uhr</time></span>
       </div>
     </div>
     <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zu Chinas Stromversorgung – direkt von der
         Energiebehörde (NEA) und dem Statistikamt (NBS).</p>
     <div class="laenderzeile">
       <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
-      <nav class="laender" aria-label="Land"><a href="china.html" aria-current="page">China</a><a href="indien.html">Indien</a></nav>
+      <nav class="laender" aria-label="Land"><a href="china.html" aria-current="page">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a></nav>
     </div>
   </div>
 </header>
@@ -281,7 +281,7 @@
 const DATEN = JSON.parse(document.getElementById("daten").textContent);
 const SVG = "http://www.w3.org/2000/svg";
 const ERLAUBTE_LINKS = ["https://www.nea.gov.cn/", "https://obor.nea.gov.cn/", "https://www.ndrc.gov.cn/", "https://www.gov.cn/",
-  "https://www.stats.gov.cn/", "https://www.pib.gov.in/", "https://npp.gov.in/"];
+  "https://www.stats.gov.cn/", "https://www.pib.gov.in/", "https://npp.gov.in/", "https://www.eia.gov/"];
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
 // ---------- Hilfsfunktionen ----------
@@ -608,7 +608,8 @@ function tabelle(d) {
 function planTabelle(zeilen) {
   const t = el("table", { class: "plan" });
   const kopf = el("tr", { class: "plan-kopf" });
-  for (const h of ["Kennzahl", "Ziel", "Ist", "Abweichung", "Bewertung"]) kopf.appendChild(el("th", {}, h));
+  const koepfe = DATEN.plan_koepfe || ["Kennzahl", "Ziel", "Ist", "Abweichung", "Bewertung"];
+  for (const h of koepfe) kopf.appendChild(el("th", {}, h));
   t.appendChild(kopf);
   let plan = null;
   for (const z of zeilen) {
@@ -622,11 +623,11 @@ function planTabelle(zeilen) {
     const k = el("td", {}, z.kennzahl);
     if (z.zusatz) k.appendChild(el("div", { class: "plan-zusatz" }, z.zusatz));
     r.appendChild(k);
-    r.appendChild(el("td", { "data-label": "Ziel" }, z.ziel));
+    r.appendChild(el("td", { "data-label": koepfe[1] }, z.ziel));
     const ist = el("td", { "data-label": "Ist" }, z.ist);
     ist.appendChild(el("div", { class: "plan-zusatz" }, z.ist_stand));
     r.appendChild(ist);
-    r.appendChild(el("td", { "data-label": "Abweichung" }, z.abweichung));
+    r.appendChild(el("td", { "data-label": koepfe[3] }, z.abweichung));
     r.appendChild(el("td", { "data-label": "Bewertung", class: "plan-bewertung stufe-" + (["gut", "schlecht", "offen"].includes(z.stufe) ? z.stufe : "offen") }, z.bewertung));
     t.appendChild(r);
   }
@@ -643,7 +644,7 @@ function planBelege(zeilen) {
   for (const z of zeilen) {
     const li = el("li");
     li.appendChild(el("strong", {}, `${z.kennzahl} (${z.ziel}): `));
-    li.appendChild(el("span", { lang: "zh" }, `„${z.zitat}“ – `));
+    li.appendChild(el("span", { lang: z.sprache || "zh" }, `„${z.zitat}“ – `));
     li.appendChild(quellenLink(z.dokument, z.link));
     if (z.ist_link) {
       li.appendChild(el("br"));

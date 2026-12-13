@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MV4Hdm8XIIdqBTS5cUsoTz4f4IPXaMVcMI6/7gsMA3w='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Energy-NEWS&amp;DATA · USA</title>
+<style>
+  :root {
+    color-scheme: light;
+    --flaeche: #ffffff; --seite: #f9f9f9;
+    --text: #191919; --text2: #666666;
+    --raster: #e7e7e7; --achse: #c2c2c2; --rand: rgba(11,11,11,0.10);
+    /* Kategoriefarben: Standardpalette, Plätze 1–5 in fester Reihenfolge */
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+    --neutral: #8a8a8a;
+    --gut: #1a7f37; --schlecht: #cf222e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --flaeche: #191919; --seite: #0b0b0b;
+      --text: #efefef; --text2: #9c9c9c;
+      --raster: #303030; --achse: #474747; --rand: rgba(255,255,255,0.10);
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+      --neutral: #8a8a8a;
+      --gut: #3fb950; --schlecht: #f85149;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --flaeche: #191919; --seite: #0b0b0b;
+    --text: #efefef; --text2: #9c9c9c;
+    --raster: #303030; --achse: #474747; --rand: rgba(255,255,255,0.10);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+    --neutral: #8a8a8a;
+    --gut: #3fb950; --schlecht: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  /* Menüleiste: bleibt oben stehen, scrollt auf schmalen Bildschirmen seitlich */
+  .navi { position: sticky; top: 0; z-index: 5; background: var(--seite); border-bottom: 1px solid var(--rand);
+          margin: 0 calc(-1 * var(--rand-innen)) 16px; padding: 0 var(--rand-innen); }
+  .navi ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .navi a { display: block; padding: 10px 10px 9px; color: var(--text2); text-decoration: none; font-size: 14px;
+            white-space: nowrap; border-bottom: 2px solid transparent; }
+  .navi a:hover { color: var(--text); }
+  .navi a[aria-current="true"] { color: var(--text); border-bottom-color: var(--text); }
+  .navi a:focus-visible { outline: 2px solid var(--s1); outline-offset: -2px; }
+  [id] { scroll-margin-top: 56px; }
+  @media (min-width: 1101px) { .navi .nur-schmal { display: none; } }
+  body { margin: 0; background: var(--seite); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  :root { --breite: 1420px; --rand-innen: 16px; }
+  main { max-width: var(--breite); margin: 0 auto; padding: 0 var(--rand-innen) 48px; }
+  /* Kopfband: dunkelblau mit weichgezeichneter Szene (Strommasten, Solarmodule) */
+  .kopf { position: relative; overflow: hidden; color: #ffffff; isolation: isolate;
+          background: linear-gradient(115deg, #0a2342 0%, #134a85 55%, #1f6fbf 100%); }
+  .kopfbild { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px);
+              filter: blur(2.2px); opacity: 0.6; pointer-events: none; z-index: 0; }
+  /* links ins Dunkelblau auslaufen lassen, damit der Text ruhig steht */
+  .kopf::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+                 background: linear-gradient(90deg, #0a2342 0%, rgba(10, 35, 66, 0.85) 30%, rgba(10, 35, 66, 0) 62%); }
+  .kb-mast { fill: none; stroke: #9fd0ff; stroke-linejoin: round; }
+  .kb-leitung { fill: none; stroke: #bfe0ff; stroke-width: 1.2; opacity: 0.8; }
+  .kb-modul { fill: #2e7fd6; stroke: #9fd0ff; stroke-width: 1; opacity: 0.85; }
+  .kb-zelle { fill: none; stroke: #9fd0ff; stroke-width: 0.7; opacity: 0.7; }
+  .kb-sonne { fill: #7fc0ff; opacity: 0.35; filter: blur(18px); }
+  .kopf-innen { position: relative; z-index: 2; max-width: var(--breite); margin: 0 auto;
+                padding: 44px var(--rand-innen) 40px; }
+  @media (max-width: 640px) { .kopf::after { background: rgba(10, 35, 66, 0.6); } .kopf-innen { padding: 28px var(--rand-innen) 24px; } }
+  .kopf h1 { font-size: 30px; letter-spacing: 0.2px; margin-bottom: 10px; color: #ffffff; text-shadow: 0 1px 8px rgba(5, 20, 40, 0.5); }
+  .kopf .unterzeile { color: #d6e8fb; margin: 0; text-shadow: 0 1px 6px rgba(5, 20, 40, 0.5); }
+  .laenderzeile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+  .laender { display: flex; gap: 6px; }
+  .laender a { color: #d6e8fb; text-decoration: none; font-size: 14px; font-weight: 600; padding: 4px 12px;
+               border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
+  .laender a[aria-current="page"] { color: #0a2342; background: #ffffff; border-color: #ffffff; }
+  .laender a:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+  .kopf .modus-knopf { color: #ffffff; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.35); }
+  .kopf .modus-knopf:hover { background: rgba(255, 255, 255, 0.22); }
+  .modus-bereich { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .kopf .aktualisiert { color: #d6e8fb; font-size: 11.5px; line-height: 1.3; text-align: right;
+                        white-space: nowrap; text-shadow: 0 1px 6px rgba(5, 20, 40, 0.5); }
+  @media (max-width: 640px) { .kopf .aktualisiert { white-space: normal; max-width: 70px; } }
+  /* Zwei Spalten: Inhalt links, Neuigkeiten rechts (bleibt beim Scrollen stehen) */
+  .spalten { display: grid; grid-template-columns: minmax(0, 1fr) 350px; column-gap: 20px;
+            grid-template-areas: "oben news" "rest news"; }
+  .oben { grid-area: oben; } .rest { grid-area: rest; min-width: 0; }
+  .spalten.ohne-news { grid-template-columns: minmax(0, 1fr); grid-template-areas: "oben" "rest"; }
+  .news { grid-area: news; align-self: start; position: sticky; top: 60px; max-height: calc(100vh - 76px);
+          overflow: auto; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px;
+          padding: 14px 16px; margin-top: 16px; }
+  /* Sehr breite Bildschirme: mehr Breite nutzen, Diagramme zu zweit nebeneinander */
+  @media (min-width: 1700px) {
+    :root { --breite: 1880px; --rand-innen: 24px; }
+    .spalten { grid-template-columns: minmax(0, 1fr) 400px; column-gap: 24px; }
+    #diagramme { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    #diagramme .karte.breit { grid-column: 1 / -1; }
+  }
+  @media (max-width: 1100px) {
+    .spalten { grid-template-columns: minmax(0, 1fr); grid-template-areas: "oben" "news" "rest"; }
+    .news { position: static; max-height: 560px; margin: 0 0 16px; }
+  }
+  .news ol { list-style: none; padding: 0; margin: 8px 0 0; }
+  .news-eintrag { padding: 10px 0; border-top: 1px solid var(--raster); }
+  .news-kopf { color: var(--text2); font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+  .news-punkt { width: 7px; height: 7px; border-radius: 50%; background: var(--text); flex: none; }
+  .news-titel { display: block; color: var(--text); font-weight: 600; font-size: 14.5px; line-height: 1.35;
+                margin: 2px 0 4px; text-decoration: none; }
+  .news-titel:hover { text-decoration: underline; }
+  .news-text { font-size: 13.5px; margin: 0 0 4px; display: -webkit-box; -webkit-box-orient: vertical;
+               -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+  .news-zahlen { margin: 4px 0; padding-left: 16px; font-size: 13px; }
+  .news-zahlen li { cursor: help; }
+  .news-bezug { font-size: 12.5px; font-weight: 600; margin: 4px 0; }
+  .news-original { color: var(--text2); font-size: 12px; }
+  .news-original a { color: var(--text2); }
+  .news-alle { display: inline-block; margin-top: 8px; color: var(--text); font-size: 13.5px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .kopfzeile { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .modus-knopf { flex: none; margin-top: 2px; width: 36px; height: 36px; padding: 0;
+                 display: inline-flex; align-items: center; justify-content: center; color: var(--text);
+                 background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px; cursor: pointer; }
+  .modus-knopf svg { display: block; overflow: visible; }
+  .modus-knopf:hover { border-color: var(--achse); }
+  .modus-knopf:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  h2 { font-size: 17px; margin: 0 0 2px; }
+  .unterzeile, .untertitel { color: var(--text2); margin: 0 0 12px; }
+  #kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kachel { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px; padding: 14px 16px; }
+  .kachel-label { color: var(--text2); font-size: 14px; }
+  .kachel-wert { font-size: 30px; font-weight: 600; margin: 2px 0; }
+  .kachel-zusatz { color: var(--text2); font-size: 13px; }
+  .karte { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 8px;
+           padding: 16px 16px 10px; margin-bottom: 16px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text2); font-size: 13px; margin-bottom: 6px; }
+  .legende-eintrag { display: inline-flex; align-items: center; gap: 6px; }
+  .legende-linie { display: inline-block; width: 16px; height: 2px; border-radius: 1px; }
+  .legende-strich { display: inline-block; width: 16px; height: 0; border-top: 2px dashed; background: none !important; }
+  .legende-ziel { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--text); background: none !important; }
+  .legende-feld { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+  .flaeche { width: 100%; }
+  .plot:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 4px; }
+  svg { display: block; overflow: visible; }
+  .raster { stroke: var(--raster); stroke-width: 1; }
+  .achse { stroke: var(--achse); stroke-width: 1; }
+  .tick { fill: var(--text2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .linie { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .gestrichelt { stroke-dasharray: 5 5; }
+  .zielmarke { stroke-width: 2; }
+  .plan-box { overflow-x: auto; }
+  table.plan { width: 100%; }
+  table.plan td, table.plan th { white-space: normal; vertical-align: top; padding: 6px 10px; }
+  table.plan td:first-child { min-width: 170px; }
+  table.plan .plan-zusatz { white-space: normal; }
+  @media (max-width: 640px) { table.plan td, table.plan th { padding: 6px 5px; font-size: 13.5px; } }
+  table.plan th { color: var(--text); font-weight: 650; font-size: 13px; text-transform: uppercase;
+                  letter-spacing: .04em; border-bottom: 2px solid var(--achse); padding-bottom: 8px; }
+  .plan-gruppe td { font-weight: 650; text-align: left; padding: 10px 10px 8px; background: var(--seite);
+                    border-top: 12px solid var(--flaeche); border-bottom: 1px solid var(--achse); }
+  .plan-bewertung { font-weight: 600; }
+  table.plan td:not(:first-child) .plan-zusatz { white-space: nowrap; }
+  .stufe-gut { color: var(--gut); } .stufe-schlecht { color: var(--schlecht); } .stufe-offen { color: var(--text2); }
+  /* Handy: jede Zeile als Karte (Kennzahl oben, darunter Ziel | Ist und Abweichung | Bewertung) */
+  @media (max-width: 640px) {
+    table.plan, table.plan tbody, table.plan tr, table.plan td { display: block; }
+    table.plan .plan-kopf { display: none; }
+    table.plan tr:not(.plan-gruppe):not(.plan-kopf) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px;
+      border: 1px solid var(--raster); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+    table.plan tr:not(.plan-gruppe):not(.plan-kopf) td { border: 0; padding: 0; text-align: left; white-space: normal; }
+    table.plan tr:not(.plan-gruppe):not(.plan-kopf) td:first-child { grid-column: 1 / -1; font-weight: 600; min-width: 0; }
+    table.plan td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .04em; color: var(--text2); }
+    table.plan td:not(:first-child) .plan-zusatz { white-space: normal; }
+    table.plan .plan-gruppe td { border-top-width: 6px; margin-top: 10px; }
+    .plan-zusatz { font-weight: 400; }
+  }
+  .plan-zusatz { color: var(--text2); font-size: 12.5px; font-weight: 400; }
+  table.plan td:not(:first-child) { white-space: nowrap; }
+  .belege { padding-left: 18px; color: var(--text); }
+  .belege li { margin-bottom: 8px; }
+  .belege a { color: var(--text); }
+  .punkt { stroke: var(--flaeche); stroke-width: 2; }
+  .fuehrung { stroke: var(--achse); stroke-width: 1; fill: none; }
+  .endlabel { fill: var(--text); font-size: 12.5px; }
+  .endwert { font-weight: 600; }
+  .panelname { fill: var(--text); font-size: 13px; }
+  .fadenkreuz { stroke: var(--text2); stroke-width: 1; }
+  .saeule.aktiv { opacity: 0.75; }
+  .saeule.schnitt { opacity: 0.55; }
+  rect[tabindex]:focus { outline: none; }
+  .hinweis { color: var(--text2); font-size: 13px; margin: 8px 0 4px; }
+  details { font-size: 13px; color: var(--text2); margin: 4px 0; }
+  summary { cursor: pointer; }
+  .tabelle { max-height: 320px; overflow: auto; margin-top: 6px; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; color: var(--text); }
+  th, td { padding: 3px 10px; border-bottom: 1px solid var(--raster); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text2); font-weight: 500; position: sticky; top: 0; background: var(--flaeche); }
+  .tooltip { position: fixed; display: none; pointer-events: none; z-index: 10; background: var(--flaeche);
+             border: 1px solid var(--rand); border-radius: 6px; padding: 8px 10px; font-size: 13px;
+             box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 160px; }
+  .tt-kopf { color: var(--text2); margin-bottom: 4px; }
+  .tt-zeile { display: flex; align-items: center; gap: 6px; }
+  .tt-schluessel { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+  .tt-zeile strong { font-variant-numeric: tabular-nums; }
+  .tt-name { color: var(--text2); }
+  .tt-notiz { color: var(--text2); font-size: 12px; max-width: 260px; margin: 2px 0 4px 18px; }
+  #quellen { font-size: 13px; color: var(--text2); padding-left: 18px; columns: 2 380px; }
+  #quellen a { color: var(--text); }
+  .q-datum { font-variant-numeric: tabular-nums; }
+  footer { color: var(--text2); font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<header class="kopf">
+  <svg class="kopfbild" viewBox="0 0 1600 240" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false"><circle cx="1120" cy="60" r="80" class="kb-sonne"/><path d="M1374.4,69.8 Q1254.3,131.9 1134.3,117.9 M1585.6,69.8 Q1435.7,131.9 1285.7,117.9 M1401.8,42.2 Q1277.8,112.1 1153.9,98.1 M1558.2,42.2 Q1412.2,112.1 1266.1,98.1 M1134.3,117.9 Q1040.1,166.7 945.8,152.7 M1285.7,117.9 Q1169.9,166.7 1054.2,152.7 M1153.9,98.1 Q1056.9,152.5 959.9,138.5 M1266.1,98.1 Q1153.1,152.5 1040.1,138.5 M945.8,152.7 Q873.4,191.1 801.0,177.1 M1054.2,152.7 Q966.6,191.1 879.0,177.1 M959.9,138.5 Q885.5,180.9 811.1,166.9 M1040.1,138.5 Q954.5,180.9 868.9,166.9 M801.0,177.1 Q743.8,208.1 686.5,194.1 M879.0,177.1 Q811.2,208.1 743.5,194.1 M811.1,166.9 Q752.5,200.7 693.9,186.7 M868.9,166.9 Q802.5,200.7 736.1,186.7 M1374.4,69.8 Q1454.4,79.8 1620,63.8 M1585.6,69.8 Q1665.6,79.8 1620,63.8 M1401.8,42.2 Q1481.8,52.2 1620,36.2 M1558.2,42.2 Q1638.2,52.2 1620,36.2" class="kb-leitung"/><path d="M1441,240 L1473.0,28.4 L1480,10 L1487.0,28.4 L1519,240 M1440.9,240.0 L1514.5,209.8 M1519.1,240.0 L1445.5,209.8 M1445.5,209.8 L1509.9,179.5 M1514.5,209.8 L1450.1,179.5 M1450.1,179.5 L1505.4,149.3 M1509.9,179.5 L1454.6,149.3 M1454.6,149.3 L1500.8,119.1 M1505.4,149.3 L1459.2,119.1 M1459.2,119.1 L1496.2,88.9 M1500.8,119.1 L1463.8,88.9 M1463.8,88.9 L1491.6,58.6 M1496.2,88.9 L1468.4,58.6 M1468.4,58.6 L1487.0,28.4 M1491.6,58.6 L1473.0,28.4 M1374.4,69.8 L1585.6,69.8 M1374.4,69.8 L1468.3,58.3 M1585.6,69.8 L1491.7,58.3 M1401.8,42.2 L1558.2,42.2 M1401.8,42.2 L1468.3,30.7 M1558.2,42.2 L1491.7,30.7" class="kb-mast" stroke-width="2.6"/><path d="M1182,240 L1205.0,88.2 L1210,75 L1215.0,88.2 L1238,240 M1182.0,240.0 L1234.8,218.3 M1238.0,240.0 L1185.2,218.3 M1185.2,218.3 L1231.5,196.6 M1234.8,218.3 L1188.5,196.6 M1188.5,196.6 L1228.2,174.9 M1231.5,196.6 L1191.8,174.9 M1191.8,174.9 L1224.9,153.3 M1228.2,174.9 L1195.1,153.3 M1195.1,153.3 L1221.6,131.6 M1224.9,153.3 L1198.4,131.6 M1198.4,131.6 L1218.3,109.9 M1221.6,131.6 L1201.7,109.9 M1201.7,109.9 L1215.0,88.2 M1218.3,109.9 L1205.0,88.2 M1134.3,117.9 L1285.7,117.9 M1134.3,117.9 L1201.6,109.7 M1285.7,117.9 L1218.4,109.7 M1153.9,98.1 L1266.1,98.1 M1153.9,98.1 L1201.6,89.8 M1266.1,98.1 L1218.4,89.8" class="kb-mast" stroke-width="1.8"/><path d="M980,240 L996.4,131.4 L1000,122 L1003.6,131.4 L1020,240 M979.9,240.0 L1017.7,224.5 M1020.1,240.0 L982.3,224.5 M982.3,224.5 L1015.4,209.0 M1017.7,224.5 L984.6,209.0 M984.6,209.0 L1013.0,193.5 M1015.4,209.0 L987.0,193.5 M987.0,193.5 L1010.7,178.0 M1013.0,193.5 L989.3,178.0 M989.3,178.0 L1008.3,162.5 M1010.7,178.0 L991.7,162.5 M991.7,162.5 L1006.0,146.9 M1008.3,162.5 L994.0,146.9 M994.0,146.9 L1003.6,131.4 M1006.0,146.9 L996.4,131.4 M945.8,152.7 L1054.2,152.7 M945.8,152.7 L994.0,146.8 M1054.2,152.7 L1006.0,146.8 M959.9,138.5 L1040.1,138.5 M959.9,138.5 L994.0,132.6 M1040.1,138.5 L1006.0,132.6" class="kb-mast" stroke-width="1.3"/><path d="M826,240 L837.4,161.8 L840,155 L842.6,161.8 L854,240 M825.5,240.0 L852.8,228.8 M854.5,240.0 L827.2,228.8 M827.2,228.8 L851.1,217.7 M852.8,228.8 L828.9,217.7 M828.9,217.7 L849.4,206.5 M851.1,217.7 L830.6,206.5 M830.6,206.5 L847.7,195.3 M849.4,206.5 L832.3,195.3 M832.3,195.3 L846.0,184.1 M847.7,195.3 L834.0,184.1 M834.0,184.1 L844.3,173.0 M846.0,184.1 L835.7,173.0 M835.7,173.0 L842.6,161.8 M844.3,173.0 L837.4,161.8 M801.0,177.1 L879.0,177.1 M801.0,177.1 L835.7,172.8 M879.0,177.1 L844.3,172.8 M811.1,166.9 L868.9,166.9 M811.1,166.9 L835.7,162.7 M868.9,166.9 L844.3,162.7" class="kb-mast" stroke-width="1.2"/><path d="M704,240 L713.1,183.0 L715,178 L716.9,183.0 L726,240 M704.5,240.0 L724.3,231.9 M725.5,240.0 L705.7,231.9 M705.7,231.9 L723.1,223.7 M724.3,231.9 L706.9,223.7 M706.9,223.7 L721.8,215.6 M723.1,223.7 L708.2,215.6 M708.2,215.6 L720.6,207.4 M721.8,215.6 L709.4,207.4 M709.4,207.4 L719.4,199.3 M720.6,207.4 L710.6,199.3 M710.6,199.3 L718.1,191.1 M719.4,199.3 L711.9,191.1 M711.9,191.1 L716.9,183.0 M718.1,191.1 L713.1,183.0 M686.5,194.1 L743.5,194.1 M686.5,194.1 L711.8,191.0 M743.5,194.1 L718.2,191.0 M693.9,186.7 L736.1,186.7 M693.9,186.7 L711.8,183.6 M736.1,186.7 L718.2,183.6" class="kb-mast" stroke-width="1.2"/><path d="M760,190 L768,178 L814,178 L806,190 Z" class="kb-modul"/><path d="M779.5,178 L771.5,190 M791.0,178 L783.0,190 M802.5,178 L794.5,190 M764,184.0 L810,184.0" class="kb-zelle"/><path d="M812,190 L820,178 L866,178 L858,190 Z" class="kb-modul"/><path d="M831.5,178 L823.5,190 M843.0,178 L835.0,190 M854.5,178 L846.5,190 M816,184.0 L862,184.0" class="kb-zelle"/><path d="M864,190 L872,178 L918,178 L910,190 Z" class="kb-modul"/><path d="M883.5,178 L875.5,190 M895.0,178 L887.0,190 M906.5,178 L898.5,190 M868,184.0 L914,184.0" class="kb-zelle"/><path d="M916,190 L924,178 L970,178 L962,190 Z" class="kb-modul"/><path d="M935.5,178 L927.5,190 M947.0,178 L939.0,190 M958.5,178 L950.5,190 M920,184.0 L966,184.0" class="kb-zelle"/><path d="M968,190 L976,178 L1022,178 L1014,190 Z" class="kb-modul"/><path d="M987.5,178 L979.5,190 M999.0,178 L991.0,190 M1010.5,178 L1002.5,190 M972,184.0 L1018,184.0" class="kb-zelle"/><path d="M1020,190 L1028,178 L1074,178 L1066,190 Z" class="kb-modul"/><path d="M1039.5,178 L1031.5,190 M1051.0,178 L1043.0,190 M1062.5,178 L1054.5,190 M1024,184.0 L1070,184.0" class="kb-zelle"/><path d="M1072,190 L1080,178 L1126,178 L1118,190 Z" class="kb-modul"/><path d="M1091.5,178 L1083.5,190 M1103.0,178 L1095.0,190 M1114.5,178 L1106.5,190 M1076,184.0 L1122,184.0" class="kb-zelle"/><path d="M1124,190 L1132,178 L1178,178 L1170,190 Z" class="kb-modul"/><path d="M1143.5,178 L1135.5,190 M1155.0,178 L1147.0,190 M1166.5,178 L1158.5,190 M1128,184.0 L1174,184.0" class="kb-zelle"/><path d="M1176,190 L1184,178 L1230,178 L1222,190 Z" class="kb-modul"/><path d="M1195.5,178 L1187.5,190 M1207.0,178 L1199.0,190 M1218.5,178 L1210.5,190 M1180,184.0 L1226,184.0" class="kb-zelle"/><path d="M1228,190 L1236,178 L1282,178 L1274,190 Z" class="kb-modul"/><path d="M1247.5,178 L1239.5,190 M1259.0,178 L1251.0,190 M1270.5,178 L1262.5,190 M1232,184.0 L1278,184.0" class="kb-zelle"/><path d="M1280,190 L1288,178 L1334,178 L1326,190 Z" class="kb-modul"/><path d="M1299.5,178 L1291.5,190 M1311.0,178 L1303.0,190 M1322.5,178 L1314.5,190 M1284,184.0 L1330,184.0" class="kb-zelle"/><path d="M1332,190 L1340,178 L1386,178 L1378,190 Z" class="kb-modul"/><path d="M1351.5,178 L1343.5,190 M1363.0,178 L1355.0,190 M1374.5,178 L1366.5,190 M1336,184.0 L1382,184.0" class="kb-zelle"/><path d="M710,213 L718,199 L768,199 L760,213 Z" class="kb-modul"/><path d="M730.5,199 L722.5,213 M743.0,199 L735.0,213 M755.5,199 L747.5,213 M714,206.0 L764,206.0" class="kb-zelle"/><path d="M766,213 L774,199 L824,199 L816,213 Z" class="kb-modul"/><path d="M786.5,199 L778.5,213 M799.0,199 L791.0,213 M811.5,199 L803.5,213 M770,206.0 L820,206.0" class="kb-zelle"/><path d="M822,213 L830,199 L880,199 L872,213 Z" class="kb-modul"/><path d="M842.5,199 L834.5,213 M855.0,199 L847.0,213 M867.5,199 L859.5,213 M826,206.0 L876,206.0" class="kb-zelle"/><path d="M878,213 L886,199 L936,199 L928,213 Z" class="kb-modul"/><path d="M898.5,199 L890.5,213 M911.0,199 L903.0,213 M923.5,199 L915.5,213 M882,206.0 L932,206.0" class="kb-zelle"/><path d="M934,213 L942,199 L992,199 L984,213 Z" class="kb-modul"/><path d="M954.5,199 L946.5,213 M967.0,199 L959.0,213 M979.5,199 L971.5,213 M938,206.0 L988,206.0" class="kb-zelle"/><path d="M990,213 L998,199 L1048,199 L1040,213 Z" class="kb-modul"/><path d="M1010.5,199 L1002.5,213 M1023.0,199 L1015.0,213 M1035.5,199 L1027.5,213 M994,206.0 L1044,206.0" class="kb-zelle"/><path d="M1046,213 L1054,199 L1104,199 L1096,213 Z" class="kb-modul"/><path d="M1066.5,199 L1058.5,213 M1079.0,199 L1071.0,213 M1091.5,199 L1083.5,213 M1050,206.0 L1100,206.0" class="kb-zelle"/><path d="M1102,213 L1110,199 L1160,199 L1152,213 Z" class="kb-modul"/><path d="M1122.5,199 L1114.5,213 M1135.0,199 L1127.0,213 M1147.5,199 L1139.5,213 M1106,206.0 L1156,206.0" class="kb-zelle"/><path d="M1158,213 L1166,199 L1216,199 L1208,213 Z" class="kb-modul"/><path d="M1178.5,199 L1170.5,213 M1191.0,199 L1183.0,213 M1203.5,199 L1195.5,213 M1162,206.0 L1212,206.0" class="kb-zelle"/><path d="M1214,213 L1222,199 L1272,199 L1264,213 Z" class="kb-modul"/><path d="M1234.5,199 L1226.5,213 M1247.0,199 L1239.0,213 M1259.5,199 L1251.5,213 M1218,206.0 L1268,206.0" class="kb-zelle"/><path d="M1270,213 L1278,199 L1328,199 L1320,213 Z" class="kb-modul"/><path d="M1290.5,199 L1282.5,213 M1303.0,199 L1295.0,213 M1315.5,199 L1307.5,213 M1274,206.0 L1324,206.0" class="kb-zelle"/><path d="M1326,213 L1334,199 L1384,199 L1376,213 Z" class="kb-modul"/><path d="M1346.5,199 L1338.5,213 M1359.0,199 L1351.0,213 M1371.5,199 L1363.5,213 M1330,206.0 L1380,206.0" class="kb-zelle"/><path d="M1382,213 L1390,199 L1440,199 L1432,213 Z" class="kb-modul"/><path d="M1402.5,199 L1394.5,213 M1415.0,199 L1407.0,213 M1427.5,199 L1419.5,213 M1386,206.0 L1436,206.0" class="kb-zelle"/><path d="M660,236 L668,220 L722,220 L714,236 Z" class="kb-modul"/><path d="M681.5,220 L673.5,236 M695.0,220 L687.0,236 M708.5,220 L700.5,236 M664,228.0 L718,228.0" class="kb-zelle"/><path d="M720,236 L728,220 L782,220 L774,236 Z" class="kb-modul"/><path d="M741.5,220 L733.5,236 M755.0,220 L747.0,236 M768.5,220 L760.5,236 M724,228.0 L778,228.0" class="kb-zelle"/><path d="M780,236 L788,220 L842,220 L834,236 Z" class="kb-modul"/><path d="M801.5,220 L793.5,236 M815.0,220 L807.0,236 M828.5,220 L820.5,236 M784,228.0 L838,228.0" class="kb-zelle"/><path d="M840,236 L848,220 L902,220 L894,236 Z" class="kb-modul"/><path d="M861.5,220 L853.5,236 M875.0,220 L867.0,236 M888.5,220 L880.5,236 M844,228.0 L898,228.0" class="kb-zelle"/><path d="M900,236 L908,220 L962,220 L954,236 Z" class="kb-modul"/><path d="M921.5,220 L913.5,236 M935.0,220 L927.0,236 M948.5,220 L940.5,236 M904,228.0 L958,228.0" class="kb-zelle"/><path d="M960,236 L968,220 L1022,220 L1014,236 Z" class="kb-modul"/><path d="M981.5,220 L973.5,236 M995.0,220 L987.0,236 M1008.5,220 L1000.5,236 M964,228.0 L1018,228.0" class="kb-zelle"/><path d="M1020,236 L1028,220 L1082,220 L1074,236 Z" class="kb-modul"/><path d="M1041.5,220 L1033.5,236 M1055.0,220 L1047.0,236 M1068.5,220 L1060.5,236 M1024,228.0 L1078,228.0" class="kb-zelle"/><path d="M1080,236 L1088,220 L1142,220 L1134,236 Z" class="kb-modul"/><path d="M1101.5,220 L1093.5,236 M1115.0,220 L1107.0,236 M1128.5,220 L1120.5,236 M1084,228.0 L1138,228.0" class="kb-zelle"/><path d="M1140,236 L1148,220 L1202,220 L1194,236 Z" class="kb-modul"/><path d="M1161.5,220 L1153.5,236 M1175.0,220 L1167.0,236 M1188.5,220 L1180.5,236 M1144,228.0 L1198,228.0" class="kb-zelle"/><path d="M1200,236 L1208,220 L1262,220 L1254,236 Z" class="kb-modul"/><path d="M1221.5,220 L1213.5,236 M1235.0,220 L1227.0,236 M1248.5,220 L1240.5,236 M1204,228.0 L1258,228.0" class="kb-zelle"/><path d="M1260,236 L1268,220 L1322,220 L1314,236 Z" class="kb-modul"/><path d="M1281.5,220 L1273.5,236 M1295.0,220 L1287.0,236 M1308.5,220 L1300.5,236 M1264,228.0 L1318,228.0" class="kb-zelle"/><path d="M1320,236 L1328,220 L1382,220 L1374,236 Z" class="kb-modul"/><path d="M1341.5,220 L1333.5,236 M1355.0,220 L1347.0,236 M1368.5,220 L1360.5,236 M1324,228.0 L1378,228.0" class="kb-zelle"/><path d="M1380,236 L1388,220 L1442,220 L1434,236 Z" class="kb-modul"/><path d="M1401.5,220 L1393.5,236 M1415.0,220 L1407.0,236 M1428.5,220 L1420.5,236 M1384,228.0 L1438,228.0" class="kb-zelle"/><path d="M1440,236 L1448,220 L1502,220 L1494,236 Z" class="kb-modul"/><path d="M1461.5,220 L1453.5,236 M1475.0,220 L1467.0,236 M1488.5,220 L1480.5,236 M1444,228.0 L1498,228.0" class="kb-zelle"/></svg>
+  <div class="kopf-innen">
+    <div class="kopfzeile">
+      <h1>Energy-NEWS&amp;DATA</h1>
+      <div class="modus-bereich">
+        <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-13T15:01">13.12.2026, 15:01 Uhr</time></span>
+      </div>
+    </div>
+    <p class="unterzeile" id="oben">Aktuelle Zahlen zur Stromversorgung der USA – direkt von der Energiestatistikbehörde EIA
+        (U.S. Energy Information Administration).</p>
+    <div class="laenderzeile">
+      <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
+      <nav class="laender" aria-label="Land"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html" aria-current="page">USA</a></nav>
+    </div>
+  </div>
+</header>
+<main>
+  <nav class="navi" id="navi" aria-label="Abschnitte"><ul></ul></nav>
+
+  <div class="spalten ohne-news">
+  <div class="oben">
+  <div id="kacheln" class="abschnitt"></div>
+  </div>
+
+
+  <div class="rest">
+  <section class="karte" id="planziele">
+    <h2>Angekündigter und tatsächlicher Zubau</h2>
+    <p class="untertitel">Die USA haben keine nationalen Ausbauziele mehr. Als Plan dient, was die Kraftwerksbetreiber der
+      EIA für die nächsten 12 Monate melden (Electric Power Monthly, Tabelle 6.1); Ist ist der Zubau laut den
+      folgenden Monatsausgaben. Leistung als Net Summer Capacity, Anlagen ab 1 MW.</p>
+  </section>
+  <div id="diagramme"></div>
+
+  <section class="karte" id="quellen-abschnitt">
+    <h2>Quellen</h2>
+    <p class="untertitel"><span id="quellen-anzahl"></span> Veröffentlichungen der EIA: Stromerzeugung über die Open Data API (Formular EIA-923), Leistung
+      und geplanter Zubau aus der Electric Power Monthly (Tabelle 6.1, Formular EIA-860M).
+      Originale mit Prüfsumme im Projektarchiv (daten/archiv/usa).</p>
+    <ol id="quellen"></ol>
+  </section>
+
+  </div>
+  </div>
+
+  <footer>Erstellt am <span id="erstellt"></span> · <a href="impressum.html">Impressum und Datenschutz</a></footer>
+</main>
+<script type="application/json" id="daten">{"erstellt": "2026-12-13", "kacheln": [{"label": "Stromerzeugung Jan–Sep 2026 (Anlagen ab 1 MW)", "wert": "3.468 TWh", "zusatz": "+2,9 % gegenüber Vorjahreszeitraum"}, {"label": "Anteil Erneuerbare an der Erzeugung Jan–Sep 2026 (inkl. Dach-Solar)", "wert": "27,6 %", "zusatz": "Vorjahreszeitraum: 25,7 %"}, {"label": "Installierte Leistung, Ende September 2026", "wert": "1.324 GW", "zusatz": "Netto-Zubau seit Januar: 40,3 GW"}, {"label": "Angekündigter Zubau Okt 2026 – Sep 2027", "wert": "86,2 GW", "zusatz": "davon Solar 44,5 GW, Batterien 24,3 GW"}], "planziele": [{"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Alle Technologien", "ziel": "86,2 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "TOTAL: Planned Capacity Additions, Next 12 Months: 86,182.8 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Solar", "ziel": "44,5 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Solar Subtotal: Planned Capacity Additions, Next 12 Months: 44,531.7 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Batterien", "ziel": "24,3 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Batteries: Planned Capacity Additions, Next 12 Months: 24,323.0 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Wind", "ziel": "9,4 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Wind (Summer Capacity): Planned Capacity Additions, Next 12 Months: 9,436.5 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Gas", "ziel": "7,1 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Natural Gas Subtotal: Planned Capacity Additions, Next 12 Months: 7,050.9 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Kernkraft", "ziel": "0,0 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Nuclear: Planned Capacity Additions, Next 12 Months: 0.0 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}, {"plan": "Meldungen der Betreiber, Ausgabe September 2026 (veröffentlicht 2026-11-24)", "kennzahl": "Kohle: angekündigte Stilllegungen", "ziel": "3,6 GW (Okt 2026 – Sep 2027)", "ist": "–", "ist_stand": "erste Ist-Werte mit der Ausgabe Okt 2026", "abweichung": "–", "bewertung": "○ läuft", "stufe": "offen", "zusatz": "", "hinweis": "Zubau = neue Anlagen und Leistungserhöhungen; Abgang = Stilllegungen und Leistungsminderungen. Ist inklusive Korrekturen der EIA.", "zitat": "Coal Subtotal: Planned Capacity Reductions, Next 12 Months: 3,612.5 MW", "sprache": "en", "dokument": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "ist_zitat": "", "ist_dokument": "", "ist_link": ""}], "plan_koepfe": ["Technologie", "Angekündigt", "Ist", "Abweichung", "Stand"], "news": [], "news_gesamt": 0, "diagramme": [{"typ": "linie", "einheit": "TWh", "titel": "Stromerzeugung nach Energieträger (gleitende Jahressumme)", "kurz": "Erzeugung", "untertitel": "Summe der jeweils letzten 12 Monate, Dezember 2001 bis September 2026, in Terawattstunden", "serien": [{"name": "Gas", "farbe": "var(--neutral)", "punkte": [["2001-12", 639.1], ["2002-01", 645.2], ["2002-02", 651.5], ["2002-03", 658.3], ["2002-04", 661.6], ["2002-05", 661.0], ["2002-06", 669.0], ["2002-07", 679.9], ["2002-08", 686.0], ["2002-09", 694.0], ["2002-10", 691.8], ["2002-11", 692.4], ["2002-12", 691.0], ["2003-01", 692.8], ["2003-02", 692.0], ["2003-03", 687.5], ["2003-04", 683.5], ["2003-05", 682.6], ["2003-06", 671.5], ["2003-07", 664.5], ["2003-08", 663.3], ["2003-09", 654.2], ["2003-10", 651.8], ["2003-11", 652.0], ["2003-12", 649.9], ["2004-01", 648.0], ["2004-02", 654.8], ["2004-03", 657.9], ["2004-04", 664.5], ["2004-05", 677.1], ["2004-06", 687.4], ["2004-07", 689.7], ["2004-08", 684.3], ["2004-09", 693.1], ["2004-10", 698.5], ["2004-11", 702.8], ["2004-12", 710.1], ["2005-01", 713.2], ["2005-02", 707.8], ["2005-03", 709.9], ["2005-04", 710.1], ["2005-05", 702.9], ["2005-06", 713.8], ["2005-07", 731.4], ["2005-08", 754.3], ["2005-09", 759.8], ["2005-10", 758.5], ["2005-11", 758.3], ["2005-12", 761.0], ["2006-01", 753.4], ["2006-02", 755.9], ["2006-03", 759.0], ["2006-04", 763.0], ["2006-05", 773.8], ["2006-06", 779.2], ["2006-07", 790.5], ["2006-08", 796.3], ["2006-09", 795.6], ["2006-10", 810.3], ["2006-11", 814.3], ["2006-12", 816.4], ["2007-01", 834.1], ["2007-02", 844.3], ["2007-03", 845.6], ["2007-04", 849.7], ["2007-05", 850.6], ["2007-06", 851.0], ["2007-07", 840.4], ["2007-08", 855.1], ["2007-09", 871.0], ["2007-10", 878.7], ["2007-11", 885.9], ["2007-12", 896.6], ["2008-01", 907.7], ["2008-02", 910.1], ["2008-03", 916.1], ["2008-04", 919.0], ["2008-05", 914.8], ["2008-06", 917.9], ["2008-07", 920.7], ["2008-08", 899.1], ["2008-09", 889.7], ["2008-10", 884.6], ["2008-11", 885.4], ["2008-12", 883.0], ["2009-01", 876.8], ["2009-02", 878.9], ["2009-03", 884.9], ["2009-04", 883.0], ["2009-05", 888.9], ["2009-06", 888.5], ["2009-07", 890.0], ["2009-08", 899.6], ["2009-09", 912.6], ["2009-10", 911.9], ["2009-11", 913.8], ["2009-12", 921.0], ["2010-01", 928.8], ["2010-02", 932.8], ["2010-03", 928.1], ["2010-04", 931.5], ["2010-05", 937.1], ["2010-06", 945.1], ["2010-07", 957.8], ["2010-08", 969.8], ["2010-09", 970.6], ["2010-10", 975.8], ["2010-11", 981.7], ["2010-12", 987.7], ["2011-01", 987.8], ["2011-02", 987.5], ["2011-03", 990.0], ["2011-04", 995.4], ["2011-05", 997.0], ["2011-06", 995.4], ["2011-07", 1000.4], ["2011-08", 999.1], ["2011-09", 997.8], ["2011-10", 998.9], ["2011-11", 1005.1], ["2011-12", 1013.7], ["2012-01", 1030.2], ["2012-02", 1054.9], ["2012-03", 1081.2], ["2012-04", 1106.0], ["2012-05", 1138.1], ["2012-06", 1163.0], ["2012-07", 1182.2], ["2012-08", 1194.1], ["2012-09", 1210.4], ["2012-10", 1223.3], ["2012-11", 1228.0], ["2012-12", 1225.9], ["2013-01", 1223.7], ["2013-02", 1213.4], ["2013-03", 1205.8], ["2013-04", 1189.0], ["2013-05", 1165.5], ["2013-06", 1149.5], ["2013-07", 1131.4], ["2013-08", 1120.9], ["2013-09", 1114.9], ["2013-10", 1111.8], ["2013-11", 1115.9], ["2013-12", 1124.8], ["2014-01", 1127.3], ["2014-02", 1123.0], ["2014-03", 1116.4], ["2014-04", 1115.2], ["2014-05", 1120.5], ["2014-06", 1119.3], ["2014-07", 1113.6], ["2014-08", 1114.8], ["2014-09", 1119.4], ["2014-10", 1128.5], ["2014-11", 1128.5], ["2014-12", 1126.6], ["2015-01", 1137.3], ["2015-02", 1152.8], ["2015-03", 1174.2], ["2015-04", 1190.2], ["2015-05", 1202.7], ["2015-06", 1225.8], ["2015-07", 1252.0], ["2015-08", 1268.9], ["2015-09", 1285.4], ["2015-10", 1297.8], ["2015-11", 1315.8], ["2015-12", 1334.7], ["2016-01", 1343.0], ["2016-02", 1350.3], ["2016-03", 1354.7], ["2016-04", 1360.8], ["2016-05", 1369.7], ["2016-06", 1379.6], ["2016-07", 1390.1], ["2016-08", 1405.8], ["2016-09", 1408.4], ["2016-10", 1401.2], ["2016-11", 1392.7], ["2016-12", 1379.3], ["2017-01", 1364.9], ["2017-02", 1349.0], ["2017-03", 1340.3], ["2017-04", 1329.9], ["2017-05", 1317.5], ["2017-06", 1303.3], ["2017-07", 1298.6], ["2017-08", 1285.0], ["2017-09", 1277.4], ["2017-10", 1281.4], ["2017-11", 1282.6], ["2017-12", 1297.7], ["2018-01", 1312.5], ["2018-02", 1328.3], ["2018-03", 1339.8], ["2018-04", 1350.0], ["2018-05", 1367.4], ["2018-06", 1381.2], ["2018-07", 1399.2], ["2018-08", 1419.9], ["2018-09", 1443.9], ["2018-10", 1460.2], ["2018-11", 1473.4], ["2018-12", 1471.8], ["2019-01", 1483.2], ["2019-02", 1496.9], ["2019-03", 1506.2], ["2019-04", 1511.9], ["2019-05", 1513.7], ["2019-06", 1520.7], ["2019-07", 1527.9], ["2019-08", 1541.1], ["2019-09", 1549.0], ["2019-10", 1556.8], ["2019-11", 1566.5], ["2019-12", 1588.5], ["2020-01", 1602.8], ["2020-02", 1618.4], ["2020-03", 1628.6], ["2020-04", 1634.8], ["2020-05", 1634.7], ["2020-06", 1639.6], ["2020-07", 1648.9], ["2020-08", 1647.3], ["2020-09", 1638.7], ["2020-10", 1639.0], ["2020-11", 1630.9], ["2020-12", 1626.8], ["2021-01", 1617.2], ["2021-02", 1600.4], ["2021-03", 1581.2], ["2021-04", 1578.1], ["2021-05", 1575.6], ["2021-06", 1581.9], ["2021-07", 1570.5], ["2021-08", 1569.6], ["2021-09", 1566.4], ["2021-10", 1566.8], ["2021-11", 1579.5], ["2021-12", 1579.2], ["2022-01", 1587.6], ["2022-02", 1591.4], ["2022-03", 1596.8], ["2022-04", 1594.9], ["2022-05", 1607.3], ["2022-06", 1613.5], ["2022-07", 1632.3], ["2022-08", 1648.5], ["2022-09", 1667.2], ["2022-10", 1668.8], ["2022-11", 1673.9], ["2022-12", 1687.1], ["2023-01", 1690.6], ["2023-02", 1700.7], ["2023-03", 1721.9], ["2023-04", 1736.4], ["2023-05", 1746.7], ["2023-06", 1753.2], ["2023-07", 1763.7], ["2023-08", 1774.0], ["2023-09", 1783.4], ["2023-10", 1790.7], ["2023-11", 1798.8], ["2023-12", 1806.1], ["2024-01", 1829.2], ["2024-02", 1836.0], ["2024-03", 1833.5], ["2024-04", 1835.0], ["2024-05", 1841.6], ["2024-06", 1848.8], ["2024-07", 1855.2], ["2024-08", 1858.9], ["2024-09", 1862.3], ["2024-10", 1868.1], ["2024-11", 1870.3], ["2024-12", 1869.9], ["2025-01", 1866.6], ["2025-02", 1867.7], ["2025-03", 1855.0], ["2025-04", 1847.7], ["2025-05", 1838.8], ["2025-06", 1835.1], ["2025-07", 1830.2], ["2025-08", 1820.9], ["2025-09", 1819.5], ["2025-10", 1815.7], ["2025-11", 1809.4], ["2025-12", 1811.0], ["2026-01", 1804.4], ["2026-02", 1803.6], ["2026-03", 1813.1], ["2026-04", 1822.7], ["2026-05", 1825.2], ["2026-06", 1822.8], ["2026-07", 1826.9], ["2026-08", 1843.2], ["2026-09", 1851.7]]}, {"name": "Kohle", "farbe": "var(--s2)", "punkte": [["2001-12", 1904.0], ["2002-01", 1891.0], ["2002-02", 1884.3], ["2002-03", 1880.6], ["2002-04", 1882.2], ["2002-05", 1882.0], ["2002-06", 1884.1], ["2002-07", 1888.2], ["2002-08", 1885.0], ["2002-09", 1896.2], ["2002-10", 1906.4], ["2002-11", 1918.3], ["2002-12", 1933.1], ["2003-01", 1950.1], ["2003-02", 1964.0], ["2003-03", 1967.5], ["2003-04", 1967.2], ["2003-05", 1966.0], ["2003-06", 1963.7], ["2003-07", 1962.3], ["2003-08", 1967.7], ["2003-09", 1967.2], ["2003-10", 1967.5], ["2003-11", 1969.6], ["2003-12", 1973.7], ["2004-01", 1973.1], ["2004-02", 1977.6], ["2004-03", 1976.9], ["2004-04", 1976.4], ["2004-05", 1983.2], ["2004-06", 1988.5], ["2004-07", 1988.1], ["2004-08", 1981.0], ["2004-09", 1980.3], ["2004-10", 1978.6], ["2004-11", 1977.8], ["2004-12", 1978.3], ["2005-01", 1974.7], ["2005-02", 1969.0], ["2005-03", 1978.3], ["2005-04", 1979.9], ["2005-05", 1976.8], ["2005-06", 1984.1], ["2005-07", 1988.7], ["2005-08", 1998.1], ["2005-09", 2005.5], ["2005-10", 2010.3], ["2005-11", 2011.7], ["2005-12", 2012.9], ["2006-01", 2005.1], ["2006-02", 2007.9], ["2006-03", 2005.6], ["2006-04", 2003.9], ["2006-05", 2007.0], ["2006-06", 2001.8], ["2006-07", 2003.6], ["2006-08", 2005.4], ["2006-09", 1995.4], ["2006-10", 1994.3], ["2006-11", 1995.0], ["2006-12", 1990.5], ["2007-01", 1997.0], ["2007-02", 2002.0], ["2007-03", 2000.5], ["2007-04", 2005.3], ["2007-05", 2005.8], ["2007-06", 2009.6], ["2007-07", 2006.9], ["2007-08", 2007.5], ["2007-09", 2015.3], ["2007-10", 2016.2], ["2007-11", 2016.1], ["2007-12", 2016.5], ["2008-01", 2023.6], ["2008-02", 2026.7], ["2008-03", 2027.6], ["2008-04", 2028.3], ["2008-05", 2025.7], ["2008-06", 2023.3], ["2008-07", 2024.9], ["2008-08", 2015.4], ["2008-09", 2007.3], ["2008-10", 1996.9], ["2008-11", 1991.8], ["2008-12", 1985.8], ["2009-01", 1974.8], ["2009-02", 1949.1], ["2009-03", 1923.9], ["2009-04", 1902.8], ["2009-05", 1879.6], ["2009-06", 1856.6], ["2009-07", 1828.1], ["2009-08", 1810.8], ["2009-09", 1786.6], ["2009-10", 1774.7], ["2009-11", 1757.3], ["2009-12", 1755.9], ["2010-01", 1757.3], ["2010-02", 1769.4], ["2010-03", 1778.3], ["2010-04", 1779.3], ["2010-05", 1790.9], ["2010-06", 1808.3], ["2010-07", 1829.7], ["2010-08", 1844.2], ["2010-09", 1855.8], ["2010-10", 1848.1], ["2010-11", 1846.5], ["2010-12", 1847.3], ["2011-01", 1844.8], ["2011-02", 1830.0], ["2011-03", 1820.5], ["2011-04", 1818.0], ["2011-05", 1811.8], ["2011-06", 1804.4], ["2011-07", 1801.4], ["2011-08", 1794.9], ["2011-09", 1787.1], ["2011-10", 1781.5], ["2011-11", 1767.8], ["2011-12", 1733.4], ["2012-01", 1691.7], ["2012-02", 1667.3], ["2012-03", 1638.0], ["2012-04", 1609.8], ["2012-05", 1588.6], ["2012-06", 1561.8], ["2012-07", 1545.7], ["2012-08", 1526.6], ["2012-09", 1511.3], ["2012-10", 1505.6], ["2012-11", 1512.9], ["2012-12", 1514.0], ["2013-01", 1523.1], ["2013-02", 1532.7], ["2013-03", 1557.8], ["2013-04", 1573.4], ["2013-05", 1576.9], ["2013-06", 1583.9], ["2013-07", 1576.4], ["2013-08", 1573.6], ["2013-09", 1581.1], ["2013-10", 1581.1], ["2013-11", 1573.3], ["2013-12", 1581.1], ["2014-01", 1600.1], ["2014-02", 1619.9], ["2014-03", 1625.7], ["2014-04", 1623.1], ["2014-05", 1622.4], ["2014-06", 1621.7], ["2014-07", 1618.4], ["2014-08", 1617.5], ["2014-09", 1610.5], ["2014-10", 1600.8], ["2014-11", 1599.0], ["2014-12", 1581.7], ["2015-01", 1557.1], ["2015-02", 1540.7], ["2015-03", 1512.8], ["2015-04", 1492.5], ["2015-05", 1478.3], ["2015-06", 1466.4], ["2015-07", 1455.9], ["2015-08", 1442.1], ["2015-09", 1434.0], ["2015-10", 1419.4], ["2015-11", 1387.5], ["2015-12", 1352.4], ["2016-01", 1333.4], ["2016-02", 1299.1], ["2016-03", 1262.8], ["2016-04", 1245.9], ["2016-05", 1223.1], ["2016-06", 1213.4], ["2016-07", 1210.6], ["2016-08", 1211.6], ["2016-09", 1207.7], ["2016-10", 1210.2], ["2016-11", 1209.9], ["2016-12", 1239.1], ["2017-01", 1241.0], ["2017-02", 1235.1], ["2017-03", 1252.3], ["2017-04", 1261.6], ["2017-05", 1272.6], ["2017-06", 1264.1], ["2017-07", 1255.5], ["2017-08", 1239.3], ["2017-09", 1223.4], ["2017-10", 1214.0], ["2017-11", 1218.0], ["2017-12", 1205.8], ["2018-01", 1209.8], ["2018-02", 1205.0], ["2018-03", 1196.3], ["2018-04", 1188.3], ["2018-05", 1180.7], ["2018-06", 1174.7], ["2018-07", 1162.4], ["2018-08", 1158.0], ["2018-09", 1156.4], ["2018-10", 1153.9], ["2018-11", 1155.7], ["2018-12", 1149.5], ["2019-01", 1131.1], ["2019-02", 1129.0], ["2019-03", 1126.7], ["2019-04", 1113.3], ["2019-05", 1099.9], ["2019-06", 1077.0], ["2019-07", 1062.4], ["2019-08", 1041.3], ["2019-09", 1030.5], ["2019-10", 1010.0], ["2019-11", 992.7], ["2019-12", 965.0], ["2020-01", 929.2], ["2020-02", 905.5], ["2020-03", 877.8], ["2020-04", 858.6], ["2020-05", 833.2], ["2020-06", 820.0], ["2020-07", 808.9], ["2020-08", 806.0], ["2020-09", 788.7], ["2020-10", 781.8], ["2020-11", 767.4], ["2020-12", 773.4], ["2021-01", 789.5], ["2021-02", 820.8], ["2021-03", 831.9], ["2021-04", 845.2], ["2021-05", 862.6], ["2021-06", 884.5], ["2021-07", 896.4], ["2021-08", 907.1], ["2021-09", 917.6], ["2021-10", 920.3], ["2021-11", 916.6], ["2021-12", 898.0], ["2022-01", 904.3], ["2022-02", 887.8], ["2022-03", 887.0], ["2022-04", 888.3], ["2022-05", 887.0], ["2022-06", 873.2], ["2022-07", 858.1], ["2022-08", 841.4], ["2022-09", 827.5], ["2022-10", 819.2], ["2022-11", 818.2], ["2022-12", 831.5], ["2023-01", 805.3], ["2023-02", 780.7], ["2023-03", 769.8], ["2023-04", 754.7], ["2023-05", 735.9], ["2023-06", 720.2], ["2023-07", 712.7], ["2023-08", 705.6], ["2023-09", 700.6], ["2023-10", 697.3], ["2023-11", 692.1], ["2023-12", 675.1], ["2024-01", 689.4], ["2024-02", 687.1], ["2024-03", 675.5], ["2024-04", 672.6], ["2024-05", 674.6], ["2024-06", 678.1], ["2024-07", 670.8], ["2024-08", 661.4], ["2024-09", 656.0], ["2024-10", 652.0], ["2024-11", 645.7], ["2024-12", 652.2], ["2025-01", 659.5], ["2025-02", 677.5], ["2025-03", 688.1], ["2025-04", 696.4], ["2025-05", 699.1], ["2025-06", 702.1], ["2025-07", 710.5], ["2025-08", 711.3], ["2025-09", 714.9], ["2025-10", 721.8], ["2025-11", 731.1], ["2025-12", 734.9], ["2026-01", 724.4], ["2026-02", 718.0], ["2026-03", 712.5], ["2026-04", 706.6], ["2026-05", 703.1], ["2026-06", 694.4], ["2026-07", 690.0], ["2026-08", 691.4], ["2026-09", 697.5]]}, {"name": "Kernkraft", "farbe": "var(--s5)", "punkte": [["2001-12", 768.8], ["2002-01", 771.0], ["2002-02", 771.4], ["2002-03", 772.3], ["2002-04", 774.8], ["2002-05", 776.3], ["2002-06", 774.6], ["2002-07", 775.9], ["2002-08", 778.3], ["2002-09", 779.4], ["2002-10", 779.4], ["2002-11", 778.6], ["2002-12", 780.1], ["2003-01", 778.3], ["2003-02", 777.6], ["2003-03", 774.5], ["2003-04", 772.9], ["2003-05", 772.0], ["2003-06", 769.8], ["2003-07", 769.1], ["2003-08", 767.3], ["2003-09", 766.4], ["2003-10", 765.9], ["2003-11", 764.0], ["2003-12", 763.7], ["2004-01", 765.3], ["2004-02", 768.5], ["2004-03", 771.8], ["2004-04", 773.7], ["2004-05", 776.4], ["2004-06", 780.0], ["2004-07", 782.3], ["2004-08", 784.3], ["2004-09", 786.7], ["2004-10", 789.2], ["2004-11", 788.5], ["2004-12", 788.5], ["2005-01", 787.5], ["2005-02", 784.4], ["2005-03", 782.6], ["2005-04", 779.5], ["2005-05", 777.6], ["2005-06", 776.0], ["2005-07", 775.1], ["2005-08", 775.4], ["2005-09", 776.2], ["2005-10", 774.9], ["2005-11", 778.9], ["2005-12", 782.0], ["2006-01", 784.1], ["2006-02", 785.7], ["2006-03", 787.9], ["2006-04", 790.0], ["2006-05", 789.8], ["2006-06", 792.1], ["2006-07", 793.2], ["2006-08", 793.8], ["2006-09", 793.7], ["2006-10", 790.0], ["2006-11", 788.5], ["2006-12", 787.2], ["2007-01", 789.3], ["2007-02", 791.9], ["2007-03", 792.5], ["2007-04", 792.2], ["2007-05", 794.5], ["2007-06", 795.0], ["2007-07", 795.6], ["2007-08", 796.3], ["2007-09", 797.2], ["2007-10", 801.4], ["2007-11", 804.9], ["2007-12", 806.4], ["2008-01", 803.2], ["2008-02", 803.1], ["2008-03", 803.5], ["2008-04", 803.5], ["2008-05", 803.3], ["2008-06", 804.7], ["2008-07", 806.3], ["2008-08", 806.1], ["2008-09", 805.6], ["2008-10", 806.8], ["2008-11", 805.3], ["2008-12", 806.2], ["2009-01", 809.6], ["2009-02", 808.7], ["2009-03", 811.2], ["2009-04", 813.3], ["2009-05", 813.8], ["2009-06", 813.3], ["2009-07", 811.9], ["2009-08", 811.5], ["2009-09", 810.2], ["2009-10", 805.4], ["2009-11", 801.1], ["2009-12", 798.9], ["2010-01", 797.3], ["2010-02", 798.3], ["2010-03", 795.7], ["2010-04", 793.9], ["2010-05", 795.2], ["2010-06", 793.8], ["2010-07", 792.7], ["2010-08", 792.1], ["2010-09", 795.7], ["2010-10", 800.4], ["2010-11", 804.0], ["2010-12", 807.0], ["2011-01", 807.1], ["2011-02", 806.7], ["2011-03", 807.7], ["2011-04", 804.6], ["2011-05", 795.0], ["2011-06", 792.0], ["2011-07", 792.4], ["2011-08", 792.2], ["2011-09", 789.6], ["2011-10", 790.2], ["2011-11", 792.1], ["2011-12", 790.2], ["2012-01", 789.8], ["2012-02", 788.9], ["2012-03", 785.0], ["2012-04", 786.3], ["2012-05", 791.4], ["2012-06", 791.2], ["2012-07", 788.0], ["2012-08", 786.3], ["2012-09", 783.9], ["2012-10", 780.3], ["2012-11", 772.6], ["2012-12", 769.3], ["2013-01", 768.4], ["2013-02", 766.0], ["2013-03", 767.2], ["2013-04", 768.1], ["2013-05", 768.9], ["2013-06", 770.2], ["2013-07", 771.6], ["2013-08", 773.3], ["2013-09", 774.6], ["2013-10", 778.0], ["2013-11", 786.3], ["2013-12", 789.0], ["2014-01", 790.8], ["2014-02", 791.9], ["2014-03", 791.4], ["2014-04", 791.0], ["2014-05", 791.1], ["2014-06", 792.8], ["2014-07", 794.2], ["2014-08", 794.0], ["2014-09", 795.7], ["2014-10", 794.9], ["2014-11", 795.1], ["2014-12", 797.2], ["2015-01", 798.3], ["2015-02", 799.1], ["2015-03", 801.2], ["2015-04", 804.6], ["2015-05", 807.5], ["2015-06", 807.9], ["2015-07", 807.4], ["2015-08", 808.7], ["2015-09", 807.6], ["2015-10", 805.8], ["2015-11", 800.9], ["2015-12", 797.2], ["2016-01", 795.4], ["2016-02", 797.6], ["2016-03", 799.2], ["2016-04", 802.2], ["2016-05", 802.9], ["2016-06", 801.6], ["2016-07", 800.5], ["2016-08", 799.6], ["2016-09", 798.6], ["2016-10", 798.7], ["2016-11", 803.7], ["2016-12", 805.7], ["2017-01", 806.3], ["2017-02", 804.2], ["2017-03", 803.2], ["2017-04", 797.2], ["2017-05", 791.9], ["2017-06", 791.7], ["2017-07", 792.7], ["2017-08", 793.6], ["2017-09", 796.2], ["2017-10", 801.5], ["2017-11", 802.9], ["2017-12", 805.0], ["2018-01", 806.5], ["2018-02", 807.7], ["2018-03", 809.6], ["2018-04", 812.0], ["2018-05", 818.0], ["2018-06", 820.7], ["2018-07", 821.9], ["2018-08", 821.8], ["2018-09", 818.4], ["2018-10", 811.8], ["2018-11", 809.1], ["2018-12", 807.1], ["2019-01", 806.1], ["2019-02", 806.1], ["2019-03", 804.1], ["2019-04", 805.6], ["2019-05", 805.4], ["2019-06", 804.5], ["2019-07", 804.2], ["2019-08", 803.8], ["2019-09", 805.2], ["2019-10", 807.8], ["2019-11", 808.0], ["2019-12", 809.4], ["2020-01", 809.9], ["2020-02", 811.1], ["2020-03", 810.0], ["2020-04", 808.6], ["2020-05", 805.8], ["2020-06", 804.2], ["2020-07", 801.4], ["2020-08", 798.5], ["2020-09", 798.1], ["2020-10", 795.4], ["2020-11", 793.1], ["2020-12", 789.9], ["2021-01", 787.4], ["2021-02", 784.5], ["2021-03", 784.2], ["2021-04", 782.1], ["2021-05", 781.2], ["2021-06", 780.0], ["2021-07", 779.5], ["2021-08", 780.0], ["2021-09", 778.8], ["2021-10", 777.8], ["2021-11", 778.8], ["2021-12", 779.6], ["2022-01", 778.5], ["2022-02", 777.4], ["2022-03", 776.8], ["2022-04", 775.0], ["2022-05", 775.0], ["2022-06", 774.7], ["2022-07", 774.7], ["2022-08", 774.1], ["2022-09", 773.3], ["2022-10", 773.9], ["2022-11", 773.2], ["2022-12", 771.5], ["2023-01", 771.8], ["2023-02", 770.8], ["2023-03", 770.5], ["2023-04", 771.8], ["2023-05", 769.6], ["2023-06", 768.7], ["2023-07", 769.7], ["2023-08", 770.6], ["2023-09", 772.4], ["2023-10", 774.9], ["2023-11", 775.1], ["2023-12", 774.9], ["2024-01", 773.1], ["2024-02", 776.9], ["2024-03", 777.4], ["2024-04", 778.3], ["2024-05", 782.1], ["2024-06", 785.5], ["2024-07", 785.4], ["2024-08", 785.4], ["2024-09", 782.5], ["2024-10", 779.9], ["2024-11", 779.5], ["2024-12", 781.9], ["2025-01", 784.7], ["2025-02", 782.0], ["2025-03", 781.1], ["2025-04", 781.4], ["2025-05", 778.6], ["2025-06", 776.6], ["2025-07", 777.6], ["2025-08", 778.5], ["2025-09", 781.3], ["2025-10", 781.9], ["2025-11", 783.9], ["2025-12", 785.3], ["2026-01", 786.7], ["2026-02", 787.3], ["2026-03", 787.0], ["2026-04", 786.5], ["2026-05", 789.4], ["2026-06", 792.0], ["2026-07", 792.4], ["2026-08", 792.4], ["2026-09", 791.6]]}, {"name": "Wind", "farbe": "var(--s3)", "punkte": [["2001-12", 6.7], ["2002-01", 7.2], ["2002-02", 7.4], ["2002-03", 7.8], ["2002-04", 8.1], ["2002-05", 8.5], ["2002-06", 9.0], ["2002-07", 9.3], ["2002-08", 9.7], ["2002-09", 9.9], ["2002-10", 10.0], ["2002-11", 10.2], ["2002-12", 10.4], ["2003-01", 10.2], ["2003-02", 10.2], ["2003-03", 10.4], ["2003-04", 10.5], ["2003-05", 10.4], ["2003-06", 10.3], ["2003-07", 10.4], ["2003-08", 10.2], ["2003-09", 10.4], ["2003-10", 10.5], ["2003-11", 10.8], ["2003-12", 11.2], ["2004-01", 11.6], ["2004-02", 11.8], ["2004-03", 12.1], ["2004-04", 12.3], ["2004-05", 13.0], ["2004-06", 13.3], ["2004-07", 13.5], ["2004-08", 13.8], ["2004-09", 14.0], ["2004-10", 14.1], ["2004-11", 14.1], ["2004-12", 14.1], ["2005-01", 14.3], ["2005-02", 14.2], ["2005-03", 14.5], ["2005-04", 14.9], ["2005-05", 14.9], ["2005-06", 15.3], ["2005-07", 15.6], ["2005-08", 15.7], ["2005-09", 16.1], ["2005-10", 16.5], ["2005-11", 17.2], ["2005-12", 17.8], ["2006-01", 19.1], ["2006-02", 20.0], ["2006-03", 20.8], ["2006-04", 21.6], ["2006-05", 22.3], ["2006-06", 22.6], ["2006-07", 23.1], ["2006-08", 23.6], ["2006-09", 24.0], ["2006-10", 25.0], ["2006-11", 25.9], ["2006-12", 26.6], ["2007-01", 26.7], ["2007-02", 27.3], ["2007-03", 27.9], ["2007-04", 28.6], ["2007-05", 29.1], ["2007-06", 29.7], ["2007-07", 29.9], ["2007-08", 31.0], ["2007-09", 31.9], ["2007-10", 32.9], ["2007-11", 33.4], ["2007-12", 34.4], ["2008-01", 36.3], ["2008-02", 37.6], ["2008-03", 39.3], ["2008-04", 41.4], ["2008-05", 43.8], ["2008-06", 46.3], ["2008-07", 48.1], ["2008-08", 48.7], ["2008-09", 49.0], ["2008-10", 50.3], ["2008-11", 52.2], ["2008-12", 55.4], ["2009-01", 57.0], ["2009-02", 59.0], ["2009-03", 61.4], ["2009-04", 63.6], ["2009-05", 64.5], ["2009-06", 65.0], ["2009-07", 65.9], ["2009-08", 68.1], ["2009-09", 69.7], ["2009-10", 71.7], ["2009-11", 73.6], ["2009-12", 73.9], ["2010-01", 74.8], ["2010-02", 74.4], ["2010-03", 75.9], ["2010-04", 78.2], ["2010-05", 80.6], ["2010-06", 83.1], ["2010-07", 84.8], ["2010-08", 86.0], ["2010-09", 88.5], ["2010-10", 89.6], ["2010-11", 92.5], ["2010-12", 94.7], ["2011-01", 96.3], ["2011-02", 101.4], ["2011-03", 103.3], ["2011-04", 106.0], ["2011-05", 109.1], ["2011-06", 112.0], ["2011-07", 112.8], ["2011-08", 113.5], ["2011-09", 113.3], ["2011-10", 115.9], ["2011-11", 118.6], ["2011-12", 120.2], ["2012-01", 125.3], ["2012-02", 125.9], ["2012-03", 129.3], ["2012-04", 129.6], ["2012-05", 130.4], ["2012-06", 131.4], ["2012-07", 132.7], ["2012-08", 133.7], ["2012-09", 135.6], ["2012-10", 137.7], ["2012-11", 137.0], ["2012-12", 140.8], ["2013-01", 141.9], ["2013-02", 145.0], ["2013-03", 146.7], ["2013-04", 151.4], ["2013-05", 155.1], ["2013-06", 156.9], ["2013-07", 159.2], ["2013-08", 160.4], ["2013-09", 163.2], ["2013-10", 164.2], ["2013-11", 168.4], ["2013-12", 167.8], ["2014-01", 171.0], ["2014-02", 170.9], ["2014-03", 172.9], ["2014-04", 174.1], ["2014-05", 173.4], ["2014-06", 175.5], ["2014-07", 176.6], ["2014-08", 177.1], ["2014-09", 177.0], ["2014-10", 177.8], ["2014-11", 180.9], ["2014-12", 181.7], ["2015-01", 178.9], ["2015-02", 179.8], ["2015-03", 177.4], ["2015-04", 176.6], ["2015-05", 178.2], ["2015-06", 175.8], ["2015-07", 177.3], ["2015-08", 180.2], ["2015-09", 182.6], ["2015-10", 184.5], ["2015-11", 185.3], ["2015-12", 190.7], ["2016-01", 194.0], ["2016-02", 199.2], ["2016-03", 205.9], ["2016-04", 208.8], ["2016-05", 210.5], ["2016-06", 213.4], ["2016-07", 217.3], ["2016-08", 217.8], ["2016-09", 220.3], ["2016-10", 224.2], ["2016-11", 223.9], ["2016-12", 227.0], ["2017-01", 229.3], ["2017-02", 231.3], ["2017-03", 235.1], ["2017-04", 239.6], ["2017-05", 243.9], ["2017-06", 247.7], ["2017-07", 246.2], ["2017-08", 246.5], ["2017-09", 248.0], ["2017-10", 252.0], ["2017-11", 255.2], ["2017-12", 254.3], ["2018-01", 259.1], ["2018-02", 260.2], ["2018-03", 260.9], ["2018-04", 262.0], ["2018-05", 262.9], ["2018-06", 267.4], ["2018-07", 267.8], ["2018-08", 273.7], ["2018-09", 274.3], ["2018-10", 271.2], ["2018-11", 270.6], ["2018-12", 272.7], ["2019-01", 271.4], ["2019-02", 270.8], ["2019-03", 270.1], ["2019-04", 272.6], ["2019-05", 274.4], ["2019-06", 272.2], ["2019-07", 277.8], ["2019-08", 278.0], ["2019-09", 283.9], ["2019-10", 290.4], ["2019-11", 293.5], ["2019-12", 295.9], ["2020-01", 299.7], ["2020-02", 306.2], ["2020-03", 309.7], ["2020-04", 310.6], ["2020-05", 313.2], ["2020-06", 320.9], ["2020-07", 321.7], ["2020-08", 324.8], ["2020-09", 323.4], ["2020-10", 324.6], ["2020-11", 332.6], ["2020-12", 337.9], ["2021-01", 339.9], ["2021-02", 337.5], ["2021-03", 347.4], ["2021-04", 353.8], ["2021-05", 359.2], ["2021-06", 355.6], ["2021-07", 354.5], ["2021-08", 358.5], ["2021-09", 364.3], ["2021-10", 367.7], ["2021-11", 370.4], ["2021-12", 378.2], ["2022-01", 385.6], ["2022-02", 396.5], ["2022-03", 400.3], ["2022-04", 410.3], ["2022-05", 418.7], ["2022-06", 425.8], ["2022-07", 433.5], ["2022-08", 431.2], ["2022-09", 429.5], ["2022-10", 430.0], ["2022-11", 435.5], ["2022-12", 434.3], ["2023-01", 435.2], ["2023-02", 439.0], ["2023-03", 439.6], ["2023-04", 436.2], ["2023-05", 426.3], ["2023-06", 420.0], ["2023-07", 418.6], ["2023-08", 422.2], ["2023-09", 423.3], ["2023-10", 426.5], ["2023-11", 421.8], ["2023-12", 421.1], ["2024-01", 417.6], ["2024-02", 417.1], ["2024-03", 418.6], ["2024-04", 423.0], ["2024-05", 430.0], ["2024-06", 441.1], ["2024-07", 441.4], ["2024-08", 442.3], ["2024-09", 443.2], ["2024-10", 446.7], ["2024-11", 450.4], ["2024-12", 451.9], ["2025-01", 459.8], ["2025-02", 457.6], ["2025-03", 462.1], ["2025-04", 460.5], ["2025-05", 458.4], ["2025-06", 455.9], ["2025-07", 459.4], ["2025-08", 457.8], ["2025-09", 454.7], ["2025-10", 454.6], ["2025-11", 454.6], ["2025-12", 461.6], ["2026-01", 463.3], ["2026-02", 464.1], ["2026-03", 466.8], ["2026-04", 470.4], ["2026-05", 474.3], ["2026-06", 479.9], ["2026-07", 479.9], ["2026-08", 485.6], ["2026-09", 493.2]]}, {"name": "Solar (inkl. Dach)", "farbe": "var(--s4)", "punkte": [["2014-12", 28.9], ["2015-01", 29.5], ["2015-02", 30.3], ["2015-03", 31.2], ["2015-04", 32.4], ["2015-05", 33.5], ["2015-06", 34.4], ["2015-07", 35.6], ["2015-08", 36.7], ["2015-09", 37.4], ["2015-10", 37.8], ["2015-11", 38.3], ["2015-12", 39.0], ["2016-01", 39.6], ["2016-02", 40.7], ["2016-03", 41.6], ["2016-04", 42.6], ["2016-05", 44.0], ["2016-06", 45.4], ["2016-07", 47.2], ["2016-08", 49.0], ["2016-09", 50.8], ["2016-10", 52.4], ["2016-11", 53.8], ["2016-12", 54.9], ["2017-01", 56.0], ["2017-02", 56.7], ["2017-03", 59.1], ["2017-04", 61.6], ["2017-05", 64.5], ["2017-06", 67.7], ["2017-07", 69.9], ["2017-08", 71.8], ["2017-09", 73.7], ["2017-10", 75.6], ["2017-11", 76.4], ["2017-12", 77.3], ["2018-01", 78.6], ["2018-02", 80.2], ["2018-03", 81.2], ["2018-04", 82.9], ["2018-05", 84.5], ["2018-06", 86.4], ["2018-07", 88.2], ["2018-08", 90.0], ["2018-09", 91.4], ["2018-10", 92.1], ["2018-11", 93.0], ["2018-12", 93.4], ["2019-01", 93.9], ["2019-02", 94.1], ["2019-03", 95.5], ["2019-04", 96.7], ["2019-05", 97.5], ["2019-06", 98.6], ["2019-07", 100.6], ["2019-08", 102.4], ["2019-09", 103.8], ["2019-10", 105.3], ["2019-11", 106.3], ["2019-12", 106.9], ["2020-01", 108.2], ["2020-02", 110.5], ["2020-03", 111.4], ["2020-04", 113.2], ["2020-05", 116.4], ["2020-06", 118.7], ["2020-07", 121.9], ["2020-08", 123.9], ["2020-09", 125.3], ["2020-10", 126.8], ["2020-11", 128.6], ["2020-12", 130.7], ["2021-01", 132.3], ["2021-02", 133.3], ["2021-03", 137.0], ["2021-04", 140.8], ["2021-05", 144.4], ["2021-06", 147.8], ["2021-07", 150.1], ["2021-08", 153.5], ["2021-09", 157.6], ["2021-10", 160.3], ["2021-11", 162.9], ["2021-12", 164.4], ["2022-01", 167.3], ["2022-02", 170.8], ["2022-03", 174.1], ["2022-04", 177.7], ["2022-05", 181.6], ["2022-06", 186.5], ["2022-07", 191.3], ["2022-08", 195.2], ["2022-09", 198.4], ["2022-10", 202.3], ["2022-11", 203.7], ["2022-12", 205.1], ["2023-01", 205.7], ["2023-02", 206.7], ["2023-03", 208.2], ["2023-04", 210.9], ["2023-05", 214.3], ["2023-06", 217.3], ["2023-07", 221.7], ["2023-08", 226.3], ["2023-09", 229.6], ["2023-10", 232.9], ["2023-11", 235.8], ["2023-12", 238.9], ["2024-01", 241.5], ["2024-02", 245.5], ["2024-03", 250.4], ["2024-04", 255.7], ["2024-05", 261.8], ["2024-06", 269.6], ["2024-07", 276.2], ["2024-08", 283.7], ["2024-09", 289.6], ["2024-10", 295.9], ["2024-11", 299.8], ["2024-12", 303.8], ["2025-01", 310.6], ["2025-02", 315.2], ["2025-03", 323.8], ["2025-04", 332.7], ["2025-05", 341.3], ["2025-06", 350.3], ["2025-07", 361.0], ["2025-08", 370.0], ["2025-09", 378.7], ["2025-10", 384.8], ["2025-11", 390.1], ["2025-12", 393.3], ["2026-01", 396.6], ["2026-02", 402.2], ["2026-03", 408.9], ["2026-04", 413.7], ["2026-05", 421.2], ["2026-06", 428.4], ["2026-07", 436.4], ["2026-08", 443.9], ["2026-09", 449.5]]}, {"name": "Wasserkraft", "farbe": "var(--s1)", "punkte": [["2001-12", 217.0], ["2002-01", 219.9], ["2002-02", 222.6], ["2002-03", 223.2], ["2002-04", 229.4], ["2002-05", 236.9], ["2002-06", 244.4], ["2002-07", 251.8], ["2002-08", 253.9], ["2002-09", 255.8], ["2002-10", 257.7], ["2002-11", 262.0], ["2002-12", 264.3], ["2003-01", 263.1], ["2003-02", 262.7], ["2003-03", 265.9], ["2003-04", 266.4], ["2003-05", 269.2], ["2003-06", 269.5], ["2003-07", 268.9], ["2003-08", 270.8], ["2003-09", 272.2], ["2003-10", 273.4], ["2003-11", 273.4], ["2003-12", 275.8], ["2004-01", 278.2], ["2004-02", 279.3], ["2004-03", 278.0], ["2004-04", 274.2], ["2004-05", 268.8], ["2004-06", 265.5], ["2004-07", 263.9], ["2004-08", 262.5], ["2004-09", 264.6], ["2004-10", 265.0], ["2004-11", 266.2], ["2004-12", 268.4], ["2005-01", 269.7], ["2005-02", 270.4], ["2005-03", 270.4], ["2005-04", 272.6], ["2005-05", 275.9], ["2005-06", 277.4], ["2005-07", 280.0], ["2005-08", 280.0], ["2005-09", 276.8], ["2005-10", 276.0], ["2005-11", 274.4], ["2005-12", 270.3], ["2006-01", 273.5], ["2006-02", 276.6], ["2006-03", 278.3], ["2006-04", 283.8], ["2006-05", 287.4], ["2006-06", 290.3], ["2006-07", 289.8], ["2006-08", 290.0], ["2006-09", 289.8], ["2006-10", 288.9], ["2006-11", 289.8], ["2006-12", 289.2], ["2007-01", 287.9], ["2007-02", 281.7], ["2007-03", 281.2], ["2007-04", 276.5], ["2007-05", 271.8], ["2007-06", 264.8], ["2007-07", 261.9], ["2007-08", 260.1], ["2007-09", 257.6], ["2007-10", 255.4], ["2007-11", 250.8], ["2007-12", 247.5], ["2008-01", 242.2], ["2008-02", 242.5], ["2008-03", 240.0], ["2008-04", 238.3], ["2008-05", 239.5], ["2008-06", 245.9], ["2008-07", 248.9], ["2008-08", 250.2], ["2008-09", 251.7], ["2008-10", 252.3], ["2008-11", 252.3], ["2008-12", 254.8], ["2009-01", 257.5], ["2009-02", 256.6], ["2009-03", 256.7], ["2009-04", 260.3], ["2009-05", 262.6], ["2009-06", 262.7], ["2009-07", 260.5], ["2009-08", 258.8], ["2009-09", 260.0], ["2009-10", 264.2], ["2009-11", 269.6], ["2009-12", 273.4], ["2010-01", 272.3], ["2010-02", 275.1], ["2010-03", 274.2], ["2010-04", 267.5], ["2010-05", 263.0], ["2010-06", 263.6], ["2010-07", 264.8], ["2010-08", 265.3], ["2010-09", 265.2], ["2010-10", 263.2], ["2010-11", 261.8], ["2010-12", 260.2], ["2011-01", 263.4], ["2011-02", 266.9], ["2011-03", 277.1], ["2011-04", 289.2], ["2011-05", 296.7], ["2011-06", 299.0], ["2011-07", 305.8], ["2011-08", 311.5], ["2011-09", 315.6], ["2011-10", 317.7], ["2011-11", 318.8], ["2011-12", 319.4], ["2012-01", 316.9], ["2012-02", 313.1], ["2012-03", 307.9], ["2012-04", 303.0], ["2012-05", 299.0], ["2012-06", 293.5], ["2012-07", 288.7], ["2012-08", 286.0], ["2012-09", 282.2], ["2012-10", 278.9], ["2012-11", 277.0], ["2012-12", 276.2], ["2013-01", 278.0], ["2013-02", 278.1], ["2013-03", 272.7], ["2013-04", 271.5], ["2013-05", 271.3], ["2013-06", 272.1], ["2013-07", 272.8], ["2013-08", 271.4], ["2013-09", 270.8], ["2013-10", 271.5], ["2013-11", 270.4], ["2013-12", 268.6], ["2014-01", 265.4], ["2014-02", 262.3], ["2014-03", 266.1], ["2014-04", 266.4], ["2014-05", 264.5], ["2014-06", 262.9], ["2014-07", 260.0], ["2014-08", 258.1], ["2014-09", 257.3], ["2014-10", 257.2], ["2014-11", 258.2], ["2014-12", 259.4], ["2015-01", 261.9], ["2015-02", 266.8], ["2015-03", 266.8], ["2015-04", 263.8], ["2015-05", 257.4], ["2015-06", 252.1], ["2015-07", 248.7], ["2015-08", 248.0], ["2015-09", 248.1], ["2015-10", 247.5], ["2015-11", 248.2], ["2015-12", 249.1], ["2016-01", 250.6], ["2016-02", 252.4], ["2016-03", 255.5], ["2016-04", 258.9], ["2016-05", 264.3], ["2016-06", 267.1], ["2016-07", 267.6], ["2016-08", 268.0], ["2016-09", 268.3], ["2016-10", 269.0], ["2016-11", 268.5], ["2016-12", 267.8], ["2017-01", 268.8], ["2017-02", 268.6], ["2017-03", 270.8], ["2017-04", 274.3], ["2017-05", 281.4], ["2017-06", 288.8], ["2017-07", 293.9], ["2017-08", 296.4], ["2017-09", 299.2], ["2017-10", 299.5], ["2017-11", 300.6], ["2017-12", 300.3], ["2018-01", 298.8], ["2018-02", 299.8], ["2018-03", 296.0], ["2018-04", 294.7], ["2018-05", 292.6], ["2018-06", 289.6], ["2018-07", 288.1], ["2018-08", 288.1], ["2018-09", 288.1], ["2018-10", 289.9], ["2018-11", 292.0], ["2018-12", 292.5], ["2019-01", 292.3], ["2019-02", 290.2], ["2019-03", 290.7], ["2019-04", 290.4], ["2019-05", 292.0], ["2019-06", 292.4], ["2019-07", 292.2], ["2019-08", 292.8], ["2019-09", 292.1], ["2019-10", 290.9], ["2019-11", 289.2], ["2019-12", 287.9], ["2020-01", 287.6], ["2020-02", 290.6], ["2020-03", 288.1], ["2020-04", 283.4], ["2020-05", 281.4], ["2020-06", 281.3], ["2020-07", 283.2], ["2020-08", 283.9], ["2020-09", 284.1], ["2020-10", 284.6], ["2020-11", 285.2], ["2020-12", 285.3], ["2021-01", 285.3], ["2021-02", 279.6], ["2021-03", 277.0], ["2021-04", 273.2], ["2021-05", 266.5], ["2021-06", 262.0], ["2021-07", 257.3], ["2021-08", 254.4], ["2021-09", 252.7], ["2021-10", 251.1], ["2021-11", 249.5], ["2021-12", 251.6], ["2022-01", 251.2], ["2022-02", 252.4], ["2022-03", 255.6], ["2022-04", 256.3], ["2022-05", 256.4], ["2022-06", 258.9], ["2022-07", 261.4], ["2022-08", 262.2], ["2022-09", 262.2], ["2022-10", 259.4], ["2022-11", 257.9], ["2022-12", 254.8], ["2023-01", 253.3], ["2023-02", 252.0], ["2023-03", 248.9], ["2023-04", 248.6], ["2023-05", 252.9], ["2023-06", 248.5], ["2023-07", 245.9], ["2023-08", 246.1], ["2023-09", 246.0], ["2023-10", 247.3], ["2023-11", 246.4], ["2023-12", 245.0], ["2024-01", 243.8], ["2024-02", 244.6], ["2024-03", 246.7], ["2024-04", 247.8], ["2024-05", 244.6], ["2024-06", 245.4], ["2024-07", 244.8], ["2024-08", 244.0], ["2024-09", 243.0], ["2024-10", 242.7], ["2024-11", 242.4], ["2024-12", 242.9], ["2025-01", 242.0], ["2025-02", 240.0], ["2025-03", 239.4], ["2025-04", 241.9], ["2025-05", 242.9], ["2025-06", 243.4], ["2025-07", 242.4], ["2025-08", 241.1], ["2025-09", 240.2], ["2025-10", 239.7], ["2025-11", 239.4], ["2025-12", 241.3], ["2026-01", 247.9], ["2026-02", 251.3], ["2026-03", 255.4], ["2026-04", 253.6], ["2026-05", 250.0], ["2026-06", 250.2], ["2026-07", 249.3], ["2026-08", 248.6], ["2026-09", 249.1]]}], "hinweis": "Jeder Punkt ist die Erzeugung der zwölf Monate bis einschließlich dieses Monats – so verschwinden die Jahreszeiten und der Trend wird sichtbar. Solar einschließlich der von der EIA geschätzten kleinen Dachanlagen (ab 2014). Nicht gezeigt: Öl, Biomasse, Geothermie, Sonstige."}, {"typ": "linie", "einheit": "%", "titel": "Anteile an der Stromerzeugung", "kurz": "Anteile", "untertitel": "Gleitende Jahressummen, in Prozent der gesamten Erzeugung einschließlich Dach-Solar", "serien": [{"name": "Erneuerbare", "farbe": "var(--s3)", "punkte": [["2003-12", 9.1], ["2004-01", 9.2], ["2004-02", 9.2], ["2004-03", 9.2], ["2004-04", 9.1], ["2004-05", 8.9], ["2004-06", 8.8], ["2004-07", 8.8], ["2004-08", 8.8], ["2004-09", 8.8], ["2004-10", 8.8], ["2004-11", 8.8], ["2004-12", 8.9], ["2005-01", 8.9], ["2005-02", 8.9], ["2005-03", 8.9], ["2005-04", 9.0], ["2005-05", 9.1], ["2005-06", 9.1], ["2005-07", 9.1], ["2005-08", 9.1], ["2005-09", 9.0], ["2005-10", 8.9], ["2005-11", 8.9], ["2005-12", 8.8], ["2006-01", 9.0], ["2006-02", 9.1], ["2006-03", 9.1], ["2006-04", 9.2], ["2006-05", 9.3], ["2006-06", 9.4], ["2006-07", 9.4], ["2006-08", 9.4], ["2006-09", 9.4], ["2006-10", 9.4], ["2006-11", 9.5], ["2006-12", 9.5], ["2007-01", 9.4], ["2007-02", 9.2], ["2007-03", 9.2], ["2007-04", 9.1], ["2007-05", 9.0], ["2007-06", 8.9], ["2007-07", 8.8], ["2007-08", 8.8], ["2007-09", 8.7], ["2007-10", 8.7], ["2007-11", 8.6], ["2007-12", 8.5], ["2008-01", 8.4], ["2008-02", 8.4], ["2008-03", 8.4], ["2008-04", 8.4], ["2008-05", 8.5], ["2008-06", 8.7], ["2008-07", 8.8], ["2008-08", 8.9], ["2008-09", 9.0], ["2008-10", 9.1], ["2008-11", 9.1], ["2008-12", 9.2], ["2009-01", 9.4], ["2009-02", 9.4], ["2009-03", 9.5], ["2009-04", 9.7], ["2009-05", 9.8], ["2009-06", 9.9], ["2009-07", 9.9], ["2009-08", 10.0], ["2009-09", 10.1], ["2009-10", 10.3], ["2009-11", 10.5], ["2009-12", 10.6], ["2010-01", 10.6], ["2010-02", 10.6], ["2010-03", 10.6], ["2010-04", 10.5], ["2010-05", 10.4], ["2010-06", 10.4], ["2010-07", 10.4], ["2010-08", 10.4], ["2010-09", 10.4], ["2010-10", 10.4], ["2010-11", 10.4], ["2010-12", 10.4], ["2011-01", 10.5], ["2011-02", 10.7], ["2011-03", 11.0], ["2011-04", 11.3], ["2011-05", 11.6], ["2011-06", 11.7], ["2011-07", 11.9], ["2011-08", 12.0], ["2011-09", 12.2], ["2011-10", 12.3], ["2011-11", 12.4], ["2011-12", 12.5], ["2012-01", 12.7], ["2012-02", 12.6], ["2012-03", 12.6], ["2012-04", 12.5], ["2012-05", 12.4], ["2012-06", 12.3], ["2012-07", 12.2], ["2012-08", 12.2], ["2012-09", 12.2], ["2012-10", 12.2], ["2012-11", 12.1], ["2012-12", 12.2], ["2013-01", 12.3], ["2013-02", 12.4], ["2013-03", 12.2], ["2013-04", 12.3], ["2013-05", 12.5], ["2013-06", 12.6], ["2013-07", 12.7], ["2013-08", 12.8], ["2013-09", 12.8], ["2013-10", 12.9], ["2013-11", 12.9], ["2013-12", 12.8], ["2014-01", 12.8], ["2014-02", 12.7], ["2014-03", 12.8], ["2014-04", 12.9], ["2014-05", 12.8], ["2014-06", 12.9], ["2014-07", 12.9], ["2014-08", 12.9], ["2014-09", 12.9], ["2014-10", 13.0], ["2014-11", 13.1], ["2014-12", 13.4], ["2015-01", 13.5], ["2015-02", 13.6], ["2015-03", 13.6], ["2015-04", 13.5], ["2015-05", 13.4], ["2015-06", 13.2], ["2015-07", 13.2], ["2015-08", 13.2], ["2015-09", 13.3], ["2015-10", 13.3], ["2015-11", 13.4], ["2015-12", 13.6], ["2016-01", 13.8], ["2016-02", 14.1], ["2016-03", 14.4], ["2016-04", 14.6], ["2016-05", 14.8], ["2016-06", 15.0], ["2016-07", 15.1], ["2016-08", 15.1], ["2016-09", 15.2], ["2016-10", 15.3], ["2016-11", 15.3], ["2016-12", 15.3], ["2017-01", 15.5], ["2017-02", 15.6], ["2017-03", 15.8], ["2017-04", 16.0], ["2017-05", 16.3], ["2017-06", 16.7], ["2017-07", 16.9], ["2017-08", 17.1], ["2017-09", 17.3], ["2017-10", 17.5], ["2017-11", 17.5], ["2017-12", 17.5], ["2018-01", 17.5], ["2018-02", 17.5], ["2018-03", 17.5], ["2018-04", 17.5], ["2018-05", 17.4], ["2018-06", 17.4], ["2018-07", 17.4], ["2018-08", 17.5], ["2018-09", 17.4], ["2018-10", 17.4], ["2018-11", 17.4], ["2018-12", 17.5], ["2019-01", 17.5], ["2019-02", 17.4], ["2019-03", 17.4], ["2019-04", 17.5], ["2019-05", 17.6], ["2019-06", 17.7], ["2019-07", 17.8], ["2019-08", 17.9], ["2019-09", 18.1], ["2019-10", 18.2], ["2019-11", 18.3], ["2019-12", 18.3], ["2020-01", 18.5], ["2020-02", 18.8], ["2020-03", 18.9], ["2020-04", 18.9], ["2020-05", 19.1], ["2020-06", 19.4], ["2020-07", 19.5], ["2020-08", 19.6], ["2020-09", 19.8], ["2020-10", 19.9], ["2020-11", 20.2], ["2020-12", 20.4], ["2021-01", 20.4], ["2021-02", 20.2], ["2021-03", 20.4], ["2021-04", 20.5], ["2021-05", 20.5], ["2021-06", 20.3], ["2021-07", 20.2], ["2021-08", 20.3], ["2021-09", 20.4], ["2021-10", 20.5], ["2021-11", 20.5], ["2021-12", 20.8], ["2022-01", 20.9], ["2022-02", 21.3], ["2022-03", 21.4], ["2022-04", 21.7], ["2022-05", 21.9], ["2022-06", 22.2], ["2022-07", 22.4], ["2022-08", 22.5], ["2022-09", 22.5], ["2022-10", 22.5], ["2022-11", 22.6], ["2022-12", 22.4], ["2023-01", 22.5], ["2023-02", 22.7], ["2023-03", 22.6], ["2023-04", 22.6], ["2023-05", 22.6], ["2023-06", 22.5], ["2023-07", 22.5], ["2023-08", 22.6], ["2023-09", 22.6], ["2023-10", 22.7], ["2023-11", 22.7], ["2023-12", 22.8], ["2024-01", 22.5], ["2024-02", 22.6], ["2024-03", 22.8], ["2024-04", 23.0], ["2024-05", 23.1], ["2024-06", 23.4], ["2024-07", 23.5], ["2024-08", 23.6], ["2024-09", 23.8], ["2024-10", 23.9], ["2024-11", 24.1], ["2024-12", 24.1], ["2025-01", 24.3], ["2025-02", 24.2], ["2025-03", 24.5], ["2025-04", 24.6], ["2025-05", 24.8], ["2025-06", 24.9], ["2025-07", 25.1], ["2025-08", 25.3], ["2025-09", 25.3], ["2025-10", 25.4], ["2025-11", 25.5], ["2025-12", 25.6], ["2026-01", 25.9], ["2026-02", 26.1], ["2026-03", 26.3], ["2026-04", 26.4], ["2026-05", 26.5], ["2026-06", 26.7], ["2026-07", 26.9], ["2026-08", 27.0], ["2026-09", 27.1]], "label_oben": true}, {"name": "Gas", "farbe": "var(--neutral)", "punkte": [["2001-12", 17.1], ["2002-01", 17.3], ["2002-02", 17.5], ["2002-03", 17.7], ["2002-04", 17.7], ["2002-05", 17.7], ["2002-06", 17.8], ["2002-07", 18.0], ["2002-08", 18.1], ["2002-09", 18.2], ["2002-10", 18.1], ["2002-11", 18.0], ["2002-12", 17.9], ["2003-01", 17.9], ["2003-02", 17.8], ["2003-03", 17.6], ["2003-04", 17.5], ["2003-05", 17.5], ["2003-06", 17.3], ["2003-07", 17.1], ["2003-08", 17.1], ["2003-09", 16.9], ["2003-10", 16.8], ["2003-11", 16.8], ["2003-12", 16.7], ["2004-01", 16.7], ["2004-02", 16.8], ["2004-03", 16.8], ["2004-04", 17.0], ["2004-05", 17.2], ["2004-06", 17.4], ["2004-07", 17.5], ["2004-08", 17.4], ["2004-09", 17.5], ["2004-10", 17.7], ["2004-11", 17.7], ["2004-12", 17.9], ["2005-01", 18.0], ["2005-02", 17.9], ["2005-03", 17.9], ["2005-04", 17.9], ["2005-05", 17.8], ["2005-06", 18.0], ["2005-07", 18.3], ["2005-08", 18.7], ["2005-09", 18.8], ["2005-10", 18.8], ["2005-11", 18.7], ["2005-12", 18.8], ["2006-01", 18.6], ["2006-02", 18.7], ["2006-03", 18.7], ["2006-04", 18.8], ["2006-05", 19.0], ["2006-06", 19.1], ["2006-07", 19.4], ["2006-08", 19.5], ["2006-09", 19.6], ["2006-10", 19.9], ["2006-11", 20.0], ["2006-12", 20.1], ["2007-01", 20.4], ["2007-02", 20.6], ["2007-03", 20.6], ["2007-04", 20.7], ["2007-05", 20.7], ["2007-06", 20.7], ["2007-07", 20.5], ["2007-08", 20.8], ["2007-09", 21.1], ["2007-10", 21.2], ["2007-11", 21.4], ["2007-12", 21.6], ["2008-01", 21.8], ["2008-02", 21.8], ["2008-03", 22.0], ["2008-04", 22.0], ["2008-05", 21.9], ["2008-06", 22.0], ["2008-07", 22.0], ["2008-08", 21.6], ["2008-09", 21.5], ["2008-10", 21.4], ["2008-11", 21.5], ["2008-12", 21.4], ["2009-01", 21.3], ["2009-02", 21.5], ["2009-03", 21.7], ["2009-04", 21.8], ["2009-05", 22.0], ["2009-06", 22.1], ["2009-07", 22.3], ["2009-08", 22.6], ["2009-09", 23.0], ["2009-10", 23.0], ["2009-11", 23.2], ["2009-12", 23.3], ["2010-01", 23.5], ["2010-02", 23.5], ["2010-03", 23.3], ["2010-04", 23.4], ["2010-05", 23.5], ["2010-06", 23.5], ["2010-07", 23.6], ["2010-08", 23.7], ["2010-09", 23.7], ["2010-10", 23.8], ["2010-11", 23.9], ["2010-12", 23.9], ["2011-01", 23.9], ["2011-02", 24.0], ["2011-03", 24.0], ["2011-04", 24.0], ["2011-05", 24.1], ["2011-06", 24.1], ["2011-07", 24.2], ["2011-08", 24.2], ["2011-09", 24.2], ["2011-10", 24.2], ["2011-11", 24.4], ["2011-12", 24.7], ["2012-01", 25.3], ["2012-02", 25.9], ["2012-03", 26.6], ["2012-04", 27.3], ["2012-05", 28.0], ["2012-06", 28.6], ["2012-07", 29.1], ["2012-08", 29.5], ["2012-09", 29.9], ["2012-10", 30.2], ["2012-11", 30.3], ["2012-12", 30.3], ["2013-01", 30.2], ["2013-02", 29.9], ["2013-03", 29.6], ["2013-04", 29.2], ["2013-05", 28.7], ["2013-06", 28.3], ["2013-07", 28.0], ["2013-08", 27.8], ["2013-09", 27.6], ["2013-10", 27.5], ["2013-11", 27.6], ["2013-12", 27.7], ["2014-01", 27.5], ["2014-02", 27.3], ["2014-03", 27.1], ["2014-04", 27.1], ["2014-05", 27.2], ["2014-06", 27.2], ["2014-07", 27.1], ["2014-08", 27.1], ["2014-09", 27.3], ["2014-10", 27.5], ["2014-11", 27.5], ["2014-12", 27.4], ["2015-01", 27.8], ["2015-02", 28.1], ["2015-03", 28.7], ["2015-04", 29.1], ["2015-05", 29.4], ["2015-06", 30.0], ["2015-07", 30.5], ["2015-08", 30.8], ["2015-09", 31.2], ["2015-10", 31.5], ["2015-11", 32.0], ["2015-12", 32.6], ["2016-01", 32.9], ["2016-02", 33.2], ["2016-03", 33.5], ["2016-04", 33.6], ["2016-05", 33.9], ["2016-06", 34.1], ["2016-07", 34.3], ["2016-08", 34.5], ["2016-09", 34.5], ["2016-10", 34.4], ["2016-11", 34.2], ["2016-12", 33.7], ["2017-01", 33.4], ["2017-02", 33.2], ["2017-03", 32.8], ["2017-04", 32.6], ["2017-05", 32.2], ["2017-06", 31.9], ["2017-07", 31.9], ["2017-08", 31.7], ["2017-09", 31.6], ["2017-10", 31.7], ["2017-11", 31.6], ["2017-12", 32.0], ["2018-01", 32.1], ["2018-02", 32.4], ["2018-03", 32.6], ["2018-04", 32.8], ["2018-05", 33.1], ["2018-06", 33.3], ["2018-07", 33.7], ["2018-08", 34.0], ["2018-09", 34.4], ["2018-10", 34.7], ["2018-11", 34.9], ["2018-12", 35.0], ["2019-01", 35.3], ["2019-02", 35.6], ["2019-03", 35.8], ["2019-04", 35.9], ["2019-05", 36.0], ["2019-06", 36.4], ["2019-07", 36.5], ["2019-08", 36.9], ["2019-09", 37.1], ["2019-10", 37.3], ["2019-11", 37.6], ["2019-12", 38.1], ["2020-01", 38.6], ["2020-02", 39.0], ["2020-03", 39.4], ["2020-04", 39.7], ["2020-05", 39.9], ["2020-06", 40.0], ["2020-07", 40.3], ["2020-08", 40.3], ["2020-09", 40.3], ["2020-10", 40.4], ["2020-11", 40.3], ["2020-12", 40.2], ["2021-01", 39.8], ["2021-02", 39.4], ["2021-03", 38.9], ["2021-04", 38.7], ["2021-05", 38.5], ["2021-06", 38.4], ["2021-07", 38.2], ["2021-08", 38.0], ["2021-09", 37.8], ["2021-10", 37.7], ["2021-11", 37.9], ["2021-12", 38.0], ["2022-01", 37.9], ["2022-02", 38.0], ["2022-03", 38.0], ["2022-04", 37.9], ["2022-05", 38.0], ["2022-06", 38.0], ["2022-07", 38.3], ["2022-08", 38.7], ["2022-09", 39.1], ["2022-10", 39.2], ["2022-11", 39.2], ["2022-12", 39.3], ["2023-01", 39.6], ["2023-02", 40.0], ["2023-03", 40.4], ["2023-04", 40.8], ["2023-05", 41.1], ["2023-06", 41.5], ["2023-07", 41.7], ["2023-08", 41.8], ["2023-09", 41.9], ["2023-10", 42.0], ["2023-11", 42.1], ["2023-12", 42.4], ["2024-01", 42.6], ["2024-02", 42.7], ["2024-03", 42.7], ["2024-04", 42.6], ["2024-05", 42.5], ["2024-06", 42.4], ["2024-07", 42.5], ["2024-08", 42.6], ["2024-09", 42.6], ["2024-10", 42.7], ["2024-11", 42.7], ["2024-12", 42.6], ["2025-01", 42.3], ["2025-02", 42.1], ["2025-03", 41.8], ["2025-04", 41.5], ["2025-05", 41.3], ["2025-06", 41.2], ["2025-07", 40.9], ["2025-08", 40.7], ["2025-09", 40.6], ["2025-10", 40.4], ["2025-11", 40.2], ["2025-12", 40.1], ["2026-01", 40.0], ["2026-02", 39.9], ["2026-03", 40.0], ["2026-04", 40.1], ["2026-05", 40.1], ["2026-06", 40.0], ["2026-07", 40.0], ["2026-08", 40.1], ["2026-09", 40.0]]}, {"name": "Kohle", "farbe": "var(--s2)", "punkte": [["2001-12", 51.0], ["2002-01", 50.8], ["2002-02", 50.6], ["2002-03", 50.5], ["2002-04", 50.4], ["2002-05", 50.3], ["2002-06", 50.1], ["2002-07", 49.9], ["2002-08", 49.8], ["2002-09", 49.8], ["2002-10", 49.9], ["2002-11", 50.0], ["2002-12", 50.1], ["2003-01", 50.3], ["2003-02", 50.4], ["2003-03", 50.5], ["2003-04", 50.5], ["2003-05", 50.5], ["2003-06", 50.6], ["2003-07", 50.6], ["2003-08", 50.7], ["2003-09", 50.8], ["2003-10", 50.8], ["2003-11", 50.8], ["2003-12", 50.8], ["2004-01", 50.8], ["2004-02", 50.7], ["2004-03", 50.6], ["2004-04", 50.5], ["2004-05", 50.4], ["2004-06", 50.4], ["2004-07", 50.3], ["2004-08", 50.3], ["2004-09", 50.1], ["2004-10", 50.0], ["2004-11", 49.9], ["2004-12", 49.8], ["2005-01", 49.8], ["2005-02", 49.8], ["2005-03", 50.0], ["2005-04", 50.0], ["2005-05", 50.1], ["2005-06", 50.0], ["2005-07", 49.8], ["2005-08", 49.6], ["2005-09", 49.6], ["2005-10", 49.7], ["2005-11", 49.7], ["2005-12", 49.6], ["2006-01", 49.6], ["2006-02", 49.6], ["2006-03", 49.5], ["2006-04", 49.4], ["2006-05", 49.3], ["2006-06", 49.1], ["2006-07", 49.1], ["2006-08", 49.1], ["2006-09", 49.0], ["2006-10", 49.0], ["2006-11", 48.9], ["2006-12", 49.0], ["2007-01", 48.8], ["2007-02", 48.8], ["2007-03", 48.7], ["2007-04", 48.8], ["2007-05", 48.8], ["2007-06", 48.9], ["2007-07", 49.0], ["2007-08", 48.9], ["2007-09", 48.8], ["2007-10", 48.7], ["2007-11", 48.6], ["2007-12", 48.5], ["2008-01", 48.6], ["2008-02", 48.6], ["2008-03", 48.6], ["2008-04", 48.6], ["2008-05", 48.6], ["2008-06", 48.4], ["2008-07", 48.3], ["2008-08", 48.5], ["2008-09", 48.5], ["2008-10", 48.4], ["2008-11", 48.3], ["2008-12", 48.2], ["2009-01", 48.0], ["2009-02", 47.7], ["2009-03", 47.2], ["2009-04", 46.9], ["2009-05", 46.5], ["2009-06", 46.2], ["2009-07", 45.9], ["2009-08", 45.5], ["2009-09", 45.0], ["2009-10", 44.8], ["2009-11", 44.6], ["2009-12", 44.4], ["2010-01", 44.4], ["2010-02", 44.5], ["2010-03", 44.7], ["2010-04", 44.8], ["2010-05", 44.9], ["2010-06", 45.0], ["2010-07", 45.1], ["2010-08", 45.2], ["2010-09", 45.2], ["2010-10", 45.0], ["2010-11", 44.9], ["2010-12", 44.8], ["2011-01", 44.7], ["2011-02", 44.4], ["2011-03", 44.1], ["2011-04", 43.9], ["2011-05", 43.8], ["2011-06", 43.7], ["2011-07", 43.5], ["2011-08", 43.4], ["2011-09", 43.3], ["2011-10", 43.2], ["2011-11", 42.8], ["2011-12", 42.3], ["2012-01", 41.5], ["2012-02", 40.9], ["2012-03", 40.3], ["2012-04", 39.7], ["2012-05", 39.0], ["2012-06", 38.4], ["2012-07", 38.1], ["2012-08", 37.7], ["2012-09", 37.4], ["2012-10", 37.2], ["2012-11", 37.4], ["2012-12", 37.4], ["2013-01", 37.5], ["2013-02", 37.8], ["2013-03", 38.2], ["2013-04", 38.6], ["2013-05", 38.8], ["2013-06", 39.0], ["2013-07", 39.0], ["2013-08", 39.1], ["2013-09", 39.2], ["2013-10", 39.1], ["2013-11", 38.9], ["2013-12", 38.9], ["2014-01", 39.1], ["2014-02", 39.4], ["2014-03", 39.5], ["2014-04", 39.5], ["2014-05", 39.4], ["2014-06", 39.4], ["2014-07", 39.4], ["2014-08", 39.4], ["2014-09", 39.2], ["2014-10", 39.0], ["2014-11", 38.9], ["2014-12", 38.5], ["2015-01", 38.1], ["2015-02", 37.6], ["2015-03", 37.0], ["2015-04", 36.5], ["2015-05", 36.2], ["2015-06", 35.8], ["2015-07", 35.5], ["2015-08", 35.1], ["2015-09", 34.8], ["2015-10", 34.4], ["2015-11", 33.8], ["2015-12", 33.0], ["2016-01", 32.6], ["2016-02", 32.0], ["2016-03", 31.2], ["2016-04", 30.8], ["2016-05", 30.3], ["2016-06", 30.0], ["2016-07", 29.8], ["2016-08", 29.7], ["2016-09", 29.6], ["2016-10", 29.7], ["2016-11", 29.7], ["2016-12", 30.2], ["2017-01", 30.4], ["2017-02", 30.4], ["2017-03", 30.7], ["2017-04", 30.9], ["2017-05", 31.1], ["2017-06", 31.0], ["2017-07", 30.8], ["2017-08", 30.6], ["2017-09", 30.3], ["2017-10", 30.0], ["2017-11", 30.0], ["2017-12", 29.7], ["2018-01", 29.6], ["2018-02", 29.4], ["2018-03", 29.1], ["2018-04", 28.9], ["2018-05", 28.6], ["2018-06", 28.3], ["2018-07", 28.0], ["2018-08", 27.7], ["2018-09", 27.6], ["2018-10", 27.4], ["2018-11", 27.4], ["2018-12", 27.3], ["2019-01", 26.9], ["2019-02", 26.8], ["2019-03", 26.8], ["2019-04", 26.5], ["2019-05", 26.2], ["2019-06", 25.8], ["2019-07", 25.4], ["2019-08", 24.9], ["2019-09", 24.7], ["2019-10", 24.2], ["2019-11", 23.8], ["2019-12", 23.2], ["2020-01", 22.4], ["2020-02", 21.8], ["2020-03", 21.2], ["2020-04", 20.8], ["2020-05", 20.3], ["2020-06", 20.0], ["2020-07", 19.8], ["2020-08", 19.7], ["2020-09", 19.4], ["2020-10", 19.3], ["2020-11", 19.0], ["2020-12", 19.1], ["2021-01", 19.5], ["2021-02", 20.2], ["2021-03", 20.5], ["2021-04", 20.7], ["2021-05", 21.1], ["2021-06", 21.5], ["2021-07", 21.8], ["2021-08", 22.0], ["2021-09", 22.1], ["2021-10", 22.2], ["2021-11", 22.0], ["2021-12", 21.6], ["2022-01", 21.6], ["2022-02", 21.2], ["2022-03", 21.1], ["2022-04", 21.1], ["2022-05", 20.9], ["2022-06", 20.6], ["2022-07", 20.1], ["2022-08", 19.8], ["2022-09", 19.4], ["2022-10", 19.2], ["2022-11", 19.2], ["2022-12", 19.4], ["2023-01", 18.9], ["2023-02", 18.4], ["2023-03", 18.1], ["2023-04", 17.7], ["2023-05", 17.3], ["2023-06", 17.0], ["2023-07", 16.8], ["2023-08", 16.6], ["2023-09", 16.5], ["2023-10", 16.3], ["2023-11", 16.2], ["2023-12", 15.9], ["2024-01", 16.1], ["2024-02", 16.0], ["2024-03", 15.7], ["2024-04", 15.6], ["2024-05", 15.6], ["2024-06", 15.5], ["2024-07", 15.4], ["2024-08", 15.1], ["2024-09", 15.0], ["2024-10", 14.9], ["2024-11", 14.7], ["2024-12", 14.8], ["2025-01", 14.9], ["2025-02", 15.3], ["2025-03", 15.5], ["2025-04", 15.6], ["2025-05", 15.7], ["2025-06", 15.8], ["2025-07", 15.9], ["2025-08", 15.9], ["2025-09", 16.0], ["2025-10", 16.1], ["2025-11", 16.3], ["2025-12", 16.3], ["2026-01", 16.0], ["2026-02", 15.9], ["2026-03", 15.7], ["2026-04", 15.5], ["2026-05", 15.4], ["2026-06", 15.2], ["2026-07", 15.1], ["2026-08", 15.0], ["2026-09", 15.1]]}, {"name": "Kernkraft", "farbe": "var(--s5)", "punkte": [["2001-12", 20.6], ["2002-01", 20.7], ["2002-02", 20.7], ["2002-03", 20.7], ["2002-04", 20.7], ["2002-05", 20.7], ["2002-06", 20.6], ["2002-07", 20.5], ["2002-08", 20.6], ["2002-09", 20.5], ["2002-10", 20.4], ["2002-11", 20.3], ["2002-12", 20.2], ["2003-01", 20.1], ["2003-02", 19.9], ["2003-03", 19.9], ["2003-04", 19.8], ["2003-05", 19.8], ["2003-06", 19.8], ["2003-07", 19.8], ["2003-08", 19.8], ["2003-09", 19.8], ["2003-10", 19.8], ["2003-11", 19.7], ["2003-12", 19.7], ["2004-01", 19.7], ["2004-02", 19.7], ["2004-03", 19.8], ["2004-04", 19.8], ["2004-05", 19.7], ["2004-06", 19.8], ["2004-07", 19.8], ["2004-08", 19.9], ["2004-09", 19.9], ["2004-10", 19.9], ["2004-11", 19.9], ["2004-12", 19.9], ["2005-01", 19.9], ["2005-02", 19.9], ["2005-03", 19.8], ["2005-04", 19.7], ["2005-05", 19.7], ["2005-06", 19.6], ["2005-07", 19.4], ["2005-08", 19.3], ["2005-09", 19.2], ["2005-10", 19.2], ["2005-11", 19.2], ["2005-12", 19.3], ["2006-01", 19.4], ["2006-02", 19.4], ["2006-03", 19.4], ["2006-04", 19.5], ["2006-05", 19.4], ["2006-06", 19.4], ["2006-07", 19.4], ["2006-08", 19.4], ["2006-09", 19.5], ["2006-10", 19.4], ["2006-11", 19.3], ["2006-12", 19.4], ["2007-01", 19.3], ["2007-02", 19.3], ["2007-03", 19.3], ["2007-04", 19.3], ["2007-05", 19.3], ["2007-06", 19.3], ["2007-07", 19.4], ["2007-08", 19.4], ["2007-09", 19.3], ["2007-10", 19.3], ["2007-11", 19.4], ["2007-12", 19.4], ["2008-01", 19.3], ["2008-02", 19.3], ["2008-03", 19.3], ["2008-04", 19.2], ["2008-05", 19.3], ["2008-06", 19.2], ["2008-07", 19.2], ["2008-08", 19.4], ["2008-09", 19.5], ["2008-10", 19.6], ["2008-11", 19.5], ["2008-12", 19.6], ["2009-01", 19.7], ["2009-02", 19.8], ["2009-03", 19.9], ["2009-04", 20.0], ["2009-05", 20.1], ["2009-06", 20.2], ["2009-07", 20.4], ["2009-08", 20.4], ["2009-09", 20.4], ["2009-10", 20.4], ["2009-11", 20.3], ["2009-12", 20.2], ["2010-01", 20.2], ["2010-02", 20.1], ["2010-03", 20.0], ["2010-04", 20.0], ["2010-05", 19.9], ["2010-06", 19.7], ["2010-07", 19.5], ["2010-08", 19.4], ["2010-09", 19.4], ["2010-10", 19.5], ["2010-11", 19.5], ["2010-12", 19.6], ["2011-01", 19.6], ["2011-02", 19.6], ["2011-03", 19.6], ["2011-04", 19.4], ["2011-05", 19.2], ["2011-06", 19.2], ["2011-07", 19.1], ["2011-08", 19.2], ["2011-09", 19.1], ["2011-10", 19.1], ["2011-11", 19.2], ["2011-12", 19.3], ["2012-01", 19.4], ["2012-02", 19.4], ["2012-03", 19.3], ["2012-04", 19.4], ["2012-05", 19.4], ["2012-06", 19.5], ["2012-07", 19.4], ["2012-08", 19.4], ["2012-09", 19.4], ["2012-10", 19.3], ["2012-11", 19.1], ["2012-12", 19.0], ["2013-01", 18.9], ["2013-02", 18.9], ["2013-03", 18.8], ["2013-04", 18.8], ["2013-05", 18.9], ["2013-06", 19.0], ["2013-07", 19.1], ["2013-08", 19.2], ["2013-09", 19.2], ["2013-10", 19.3], ["2013-11", 19.4], ["2013-12", 19.4], ["2014-01", 19.3], ["2014-02", 19.3], ["2014-03", 19.2], ["2014-04", 19.2], ["2014-05", 19.2], ["2014-06", 19.3], ["2014-07", 19.3], ["2014-08", 19.3], ["2014-09", 19.4], ["2014-10", 19.4], ["2014-11", 19.4], ["2014-12", 19.4], ["2015-01", 19.5], ["2015-02", 19.5], ["2015-03", 19.6], ["2015-04", 19.7], ["2015-05", 19.8], ["2015-06", 19.7], ["2015-07", 19.7], ["2015-08", 19.7], ["2015-09", 19.6], ["2015-10", 19.5], ["2015-11", 19.5], ["2015-12", 19.5], ["2016-01", 19.5], ["2016-02", 19.6], ["2016-03", 19.8], ["2016-04", 19.8], ["2016-05", 19.9], ["2016-06", 19.8], ["2016-07", 19.7], ["2016-08", 19.6], ["2016-09", 19.6], ["2016-10", 19.6], ["2016-11", 19.7], ["2016-12", 19.7], ["2017-01", 19.7], ["2017-02", 19.8], ["2017-03", 19.7], ["2017-04", 19.5], ["2017-05", 19.4], ["2017-06", 19.4], ["2017-07", 19.4], ["2017-08", 19.6], ["2017-09", 19.7], ["2017-10", 19.8], ["2017-11", 19.8], ["2017-12", 19.8], ["2018-01", 19.7], ["2018-02", 19.7], ["2018-03", 19.7], ["2018-04", 19.7], ["2018-05", 19.8], ["2018-06", 19.8], ["2018-07", 19.8], ["2018-08", 19.7], ["2018-09", 19.5], ["2018-10", 19.3], ["2018-11", 19.2], ["2018-12", 19.2], ["2019-01", 19.2], ["2019-02", 19.2], ["2019-03", 19.1], ["2019-04", 19.1], ["2019-05", 19.2], ["2019-06", 19.2], ["2019-07", 19.2], ["2019-08", 19.3], ["2019-09", 19.3], ["2019-10", 19.3], ["2019-11", 19.4], ["2019-12", 19.4], ["2020-01", 19.5], ["2020-02", 19.5], ["2020-03", 19.6], ["2020-04", 19.6], ["2020-05", 19.7], ["2020-06", 19.6], ["2020-07", 19.6], ["2020-08", 19.5], ["2020-09", 19.6], ["2020-10", 19.6], ["2020-11", 19.6], ["2020-12", 19.5], ["2021-01", 19.4], ["2021-02", 19.3], ["2021-03", 19.3], ["2021-04", 19.2], ["2021-05", 19.1], ["2021-06", 18.9], ["2021-07", 18.9], ["2021-08", 18.9], ["2021-09", 18.8], ["2021-10", 18.7], ["2021-11", 18.7], ["2021-12", 18.7], ["2022-01", 18.6], ["2022-02", 18.6], ["2022-03", 18.5], ["2022-04", 18.4], ["2022-05", 18.3], ["2022-06", 18.3], ["2022-07", 18.2], ["2022-08", 18.2], ["2022-09", 18.1], ["2022-10", 18.2], ["2022-11", 18.1], ["2022-12", 18.0], ["2023-01", 18.1], ["2023-02", 18.1], ["2023-03", 18.1], ["2023-04", 18.1], ["2023-05", 18.1], ["2023-06", 18.2], ["2023-07", 18.2], ["2023-08", 18.2], ["2023-09", 18.2], ["2023-10", 18.2], ["2023-11", 18.2], ["2023-12", 18.2], ["2024-01", 18.0], ["2024-02", 18.1], ["2024-03", 18.1], ["2024-04", 18.1], ["2024-05", 18.1], ["2024-06", 18.0], ["2024-07", 18.0], ["2024-08", 18.0], ["2024-09", 17.9], ["2024-10", 17.8], ["2024-11", 17.8], ["2024-12", 17.8], ["2025-01", 17.8], ["2025-02", 17.6], ["2025-03", 17.6], ["2025-04", 17.6], ["2025-05", 17.5], ["2025-06", 17.4], ["2025-07", 17.4], ["2025-08", 17.4], ["2025-09", 17.4], ["2025-10", 17.4], ["2025-11", 17.4], ["2025-12", 17.4], ["2026-01", 17.4], ["2026-02", 17.4], ["2026-03", 17.3], ["2026-04", 17.3], ["2026-05", 17.3], ["2026-06", 17.4], ["2026-07", 17.4], ["2026-08", 17.2], ["2026-09", 17.1]]}], "hinweis": "Erneuerbare = Wasserkraft, Wind, Solar (inkl. Dach), Biomasse, Geothermie. Pumpspeicher zählen nicht als Erzeugung (netto negativ)."}, {"typ": "linie", "einheit": "TWh", "titel": "Stromerzeugung je Monat: Kohle, Solar, Wind", "kurz": "Monatswerte", "untertitel": "Oktober 2021 bis September 2026, in Terawattstunden", "serien": [{"name": "Kohle", "farbe": "var(--s2)", "punkte": [["2021-10", 62.572], ["2021-11", 57.426], ["2021-12", 60.025], ["2022-01", 87.588], ["2022-02", 70.966], ["2022-03", 61.019], ["2022-04", 55.329], ["2022-05", 62.532], ["2022-06", 73.463], ["2022-07", 86.415], ["2022-08", 85.215], ["2022-09", 64.998], ["2022-10", 54.228], ["2022-11", 56.377], ["2022-12", 73.381], ["2023-01", 61.357], ["2023-02", 46.374], ["2023-03", 50.096], ["2023-04", 40.233], ["2023-05", 43.804], ["2023-06", 57.772], ["2023-07", 78.903], ["2023-08", 78.112], ["2023-09", 59.959], ["2023-10", 50.933], ["2023-11", 51.209], ["2023-12", 56.365], ["2024-01", 75.618], ["2024-02", 44.137], ["2024-03", 38.505], ["2024-04", 37.246], ["2024-05", 45.812], ["2024-06", 61.339], ["2024-07", 71.565], ["2024-08", 68.76], ["2024-09", 54.559], ["2024-10", 46.89], ["2024-11", 44.924], ["2024-12", 62.8], ["2025-01", 82.937], ["2025-02", 62.128], ["2025-03", 49.121], ["2025-04", 45.545], ["2025-05", 48.566], ["2025-06", 64.294], ["2025-07", 80.015], ["2025-08", 69.563], ["2025-09", 58.161], ["2025-10", 53.735], ["2025-11", 54.248], ["2025-12", 66.615], ["2026-01", 72.396], ["2026-02", 55.696], ["2026-03", 43.696], ["2026-04", 39.661], ["2026-05", 45.049], ["2026-06", 55.534], ["2026-07", 75.639], ["2026-08", 70.937], ["2026-09", 64.285]]}, {"name": "Solar (inkl. Dach)", "farbe": "var(--s4)", "punkte": [["2021-10", 13.089], ["2021-11", 11.054], ["2021-12", 9.061], ["2022-01", 11.198], ["2022-02", 12.744], ["2022-03", 16.815], ["2022-04", 19.073], ["2022-05", 21.356], ["2022-06", 22.281], ["2022-07", 22.203], ["2022-08", 20.697], ["2022-09", 18.83], ["2022-10", 16.964], ["2022-11", 12.438], ["2022-12", 10.475], ["2023-01", 11.795], ["2023-02", 13.822], ["2023-03", 18.218], ["2023-04", 21.803], ["2023-05", 24.824], ["2023-06", 25.239], ["2023-07", 26.614], ["2023-08", 25.248], ["2023-09", 22.187], ["2023-10", 20.196], ["2023-11", 15.384], ["2023-12", 13.606], ["2024-01", 14.309], ["2024-02", 17.882], ["2024-03", 23.132], ["2024-04", 27.073], ["2024-05", 30.91], ["2024-06", 33.012], ["2024-07", 33.262], ["2024-08", 32.741], ["2024-09", 28.049], ["2024-10", 26.564], ["2024-11", 19.234], ["2024-12", 17.585], ["2025-01", 21.123], ["2025-02", 22.496], ["2025-03", 31.714], ["2025-04", 35.993], ["2025-05", 39.566], ["2025-06", 42.002], ["2025-07", 43.929], ["2025-08", 41.778], ["2025-09", 36.718], ["2025-10", 32.645], ["2025-11", 24.542], ["2025-12", 20.838], ["2026-01", 24.419], ["2026-02", 28.099], ["2026-03", 38.416], ["2026-04", 40.743], ["2026-05", 47.039], ["2026-06", 49.241], ["2026-07", 51.956], ["2026-08", 49.206], ["2026-09", 42.309]]}, {"name": "Wind", "farbe": "var(--s3)", "punkte": [["2021-10", 32.215], ["2021-11", 35.751], ["2021-12", 39.849], ["2022-01", 37.416], ["2022-02", 37.645], ["2022-03", 43.031], ["2022-04", 46.167], ["2022-05", 42.124], ["2022-06", 33.768], ["2022-07", 29.475], ["2022-08", 24.718], ["2022-09", 27.331], ["2022-10", 32.745], ["2022-11", 41.199], ["2022-12", 38.68], ["2023-01", 38.358], ["2023-02", 41.424], ["2023-03", 43.584], ["2023-04", 42.746], ["2023-05", 32.227], ["2023-06", 27.547], ["2023-07", 28.005], ["2023-08", 28.394], ["2023-09", 28.353], ["2023-10", 36.02], ["2023-11", 36.445], ["2023-12", 38.038], ["2024-01", 34.791], ["2024-02", 40.982], ["2024-03", 45.102], ["2024-04", 47.088], ["2024-05", 39.256], ["2024-06", 38.661], ["2024-07", 28.304], ["2024-08", 29.29], ["2024-09", 29.178], ["2024-10", 39.592], ["2024-11", 40.133], ["2024-12", 39.527], ["2025-01", 42.711], ["2025-02", 38.726], ["2025-03", 49.673], ["2025-04", 45.483], ["2025-05", 37.127], ["2025-06", 36.107], ["2025-07", 31.89], ["2025-08", 27.661], ["2025-09", 26.046], ["2025-10", 39.518], ["2025-11", 40.138], ["2025-12", 46.497], ["2026-01", 44.442], ["2026-02", 39.567], ["2026-03", 52.359], ["2026-04", 49.034], ["2026-05", 41.052], ["2026-06", 41.707], ["2026-07", 31.889], ["2026-08", 33.317], ["2026-09", 33.648]]}], "hinweis": "Kohle läuft vor allem im Sommer (Klimaanlagen) und Winter, Solar hat sein Maximum im Juni, Wind im Frühjahr. Die EIA überarbeitet die jüngsten Monate oft noch; gezeigt ist der neueste Stand."}], "quellen": [{"datum": "bis Sep 2026", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_1_01", "titel": "EIA: Electric Power Operations, Net Generation by Energy Source (Form EIA-923), Open Data API", "anzeige": "EIA: Stromerzeugung nach Energieträger, monatlich (Open Data API / Electric Power Monthly)"}, {"datum": "2026-11-24", "link": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=table_6_01", "titel": "EIA: Electric Power Monthly, Table 6.1 Electric Generating Summer Capacity Changes, 2026-09", "anzeige": "EIA: Electric Power Monthly, Tabelle 6.1 (Leistung und geplanter Zubau), September 2026"}]}</script>
+<script>// Zeichnet die Diagramme der Seite als SVG – ohne externe Bibliothek.
+// Sicherheit: Alle Texte aus den Daten gelangen nur per textContent ins Dokument,
+// nie als HTML. Links nur, wenn sie auf erlaubte Quellen zeigen.
+"use strict";
+
+const DATEN = JSON.parse(document.getElementById("daten").textContent);
+const SVG = "http://www.w3.org/2000/svg";
+const ERLAUBTE_LINKS = ["https://www.nea.gov.cn/", "https://obor.nea.gov.cn/", "https://www.ndrc.gov.cn/", "https://www.gov.cn/",
+  "https://www.stats.gov.cn/", "https://www.pib.gov.in/", "https://npp.gov.in/", "https://www.eia.gov/"];
+const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+
+// ---------- Hilfsfunktionen ----------
+
+function el(tag, attrs = {}, text) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function svgEl(tag, attrs = {}, text) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined) continue;
+    // Farben als CSS-Variable (hell/dunkel) gehen nur über style, nicht als SVG-Attribut
+    if ((k === "fill" || k === "stroke") && String(v).startsWith("var(")) e.style[k] = v;
+    else e.setAttribute(k, v);
+  }
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function zahl(wert, stellen) {
+  if (wert === null || wert === undefined || Number.isNaN(wert)) return "–";
+  if (stellen === undefined) stellen = Math.abs(wert) >= 100 ? 0 : 1;
+  return new Intl.NumberFormat("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen }).format(wert);
+}
+
+function sichererLink(url) {
+  return typeof url === "string" && ERLAUBTE_LINKS.some((p) => url.startsWith(p)) ? url : null;
+}
+
+// "2025-05" → 2025.33 (Zeitachse), Jahr als Zahl bleibt Zahl
+function zeit(x) {
+  if (typeof x === "number") return x;
+  const [j, m] = x.split("-").map(Number);
+  return j + (m - 1) / 12;
+}
+
+function zeitLabel(x) {
+  if (typeof x === "number") return String(x);
+  const [j, m] = x.split("-").map(Number);
+  return `${MONATE[m - 1]} ${j}`;
+}
+
+// Runde Achsenschritte: 1, 2, 2.5, 5 × 10^n
+function achse(min, max, ziel = 5) {
+  const spanne = max - min || 1;
+  const roh = spanne / ziel;
+  const p = Math.pow(10, Math.floor(Math.log10(roh)));
+  const schritt = [1, 2, 2.5, 5, 10].map((f) => f * p).find((s) => spanne / s <= ziel) || 10 * p;
+  const von = Math.floor(min / schritt) * schritt;
+  const bis = Math.ceil(max / schritt) * schritt;
+  const ticks = [];
+  for (let t = von; t <= bis + schritt / 2; t += schritt) ticks.push(Math.round(t * 1e6) / 1e6);
+  return { von, bis, ticks };
+}
+
+// ---------- Tooltip (einer für die ganze Seite) ----------
+
+const tooltip = el("div", { class: "tooltip", role: "status", "aria-live": "polite" });
+document.body.appendChild(tooltip);
+
+// Jahreszahlen ausdünnen, wenn sie zu eng stünden (je Beschriftung mind. ~44 px)
+function jahresSchritt(anzahl, platz) {
+  return Math.max(1, Math.ceil((anzahl * 44) / Math.max(platz, 1)));
+}
+
+function zeigeTooltip(kopf, zeilen, clientX, clientY) {
+  tooltip.replaceChildren();
+  tooltip.appendChild(el("div", { class: "tt-kopf" }, kopf));
+  for (const z of zeilen) {
+    const reihe = el("div", { class: "tt-zeile" });
+    const schluessel = el("span", { class: "tt-schluessel" });
+    schluessel.style.background = z.farbe;
+    reihe.appendChild(schluessel);
+    reihe.appendChild(el("strong", {}, z.wert));
+    reihe.appendChild(el("span", { class: "tt-name" }, z.name));
+    tooltip.appendChild(reihe);
+    if (z.notiz) tooltip.appendChild(el("div", { class: "tt-notiz" }, z.notiz));
+  }
+  tooltip.style.display = "block";
+  const b = tooltip.getBoundingClientRect();
+  let left = clientX + 14, top = clientY + 14;
+  if (left + b.width > window.innerWidth - 8) left = clientX - b.width - 14;
+  if (top + b.height > window.innerHeight - 8) top = clientY - b.height - 14;
+  tooltip.style.left = `${Math.max(8, left)}px`;
+  tooltip.style.top = `${Math.max(8, top)}px`;
+}
+
+function versteckeTooltip() { tooltip.style.display = "none"; }
+
+// ---------- Liniendiagramm ----------
+
+function liniendiagramm(ziel, d) {
+  const breite = Math.max(240, ziel.clientWidth);   // nie breiter als die Karte (Handy)
+  const schmal = breite < 560;
+  const rand = { l: 46, r: schmal ? 12 : 150, o: 26, u: 30 };
+  const hoehe = schmal ? 260 : 320;
+  const iw = breite - rand.l - rand.r, ih = hoehe - rand.o - rand.u;
+
+  const alle = d.serien.flatMap((s) => s.punkte);
+  const xs = [...new Set(alle.map((p) => p[0]))].sort((a, b) => zeit(a) - zeit(b));
+  const xmin = zeit(xs[0]), xmax = zeit(xs[xs.length - 1]);
+  const ys = alle.map((p) => p[1]);
+  const ya = achse(Math.min(0, ...ys), Math.max(...ys));
+  const X = (x) => rand.l + ((zeit(x) - xmin) / (xmax - xmin || 1)) * iw;
+  const Y = (y) => rand.o + ih - ((y - ya.von) / (ya.bis - ya.von)) * ih;
+
+  const svg = svgEl("svg", { width: breite, height: hoehe, viewBox: `0 0 ${breite} ${hoehe}`, role: "img",
+    "aria-label": d.titel });
+
+  // Raster und Achsen
+  for (const t of ya.ticks) {
+    svg.appendChild(svgEl("line", { x1: rand.l, x2: rand.l + iw, y1: Y(t), y2: Y(t),
+      class: t === 0 ? "achse" : "raster" }));
+    svg.appendChild(svgEl("text", { x: rand.l - 8, y: Y(t) + 4, "text-anchor": "end", class: "tick" }, zahl(t, 0)));
+  }
+  const jahre = typeof xs[0] === "number" ? xs : [...new Set(xs.map((x) => Number(x.slice(0, 4))))];
+  const jSchritt = jahresSchritt(jahre.length, iw);
+  for (const [i, j] of jahre.entries()) {
+    if ((jahre.length - 1 - i) % jSchritt) continue;   // letztes Jahr immer zeigen
+    const xpos = typeof xs[0] === "number" ? X(j) : rand.l + ((j - xmin) / (xmax - xmin || 1)) * iw;
+    if (xpos < rand.l - 1 || xpos > rand.l + iw + 1) continue;
+    svg.appendChild(svgEl("text", { x: xpos, y: hoehe - 8, "text-anchor": "middle", class: "tick" }, String(j)));
+  }
+  if (d.einheit) svg.appendChild(svgEl("text", { x: rand.l - 8, y: 10, "text-anchor": "end", class: "tick" }, d.einheit));
+
+  // Linien und Endpunkte
+  const enden = [];
+  for (const s of d.serien) {
+    // gestrichelt: Rechenpfad; nur_punkt: einzelne Zielmarke; ohne_label: keine Endbeschriftung
+    if (!s.nur_punkt) {
+      const pfad = s.punkte.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+      svg.appendChild(svgEl("path", { d: pfad, class: s.gestrichelt ? "linie gestrichelt" : "linie", stroke: s.farbe }));
+    }
+    const letzter = s.punkte[s.punkte.length - 1];
+    if (!s.gestrichelt) {
+      svg.appendChild(svgEl("circle", { cx: X(letzter[0]), cy: Y(letzter[1]), r: s.nur_punkt ? 5 : 4,
+        fill: s.nur_punkt ? "var(--flaeche)" : s.farbe, stroke: s.nur_punkt ? s.farbe : undefined,
+        class: s.nur_punkt ? "zielmarke" : "punkt" }));
+    }
+    if (!s.ohne_label) enden.push({ s, x: X(letzter[0]), y: Y(letzter[1]), wert: letzter[1] });
+  }
+
+  // Direkte Beschriftung am Ende – bei Überschneidung mit Führungslinie auseinanderziehen.
+  // Linien, die vor dem rechten Rand enden, werden direkt am letzten Punkt beschriftet –
+  // eine lange Führungslinie sähe aus, als liefen die Daten weiter.
+  if (!schmal) {
+    for (const e of enden.filter((e) => e.x < rand.l + iw - 2)) {
+      // label_oben: links oberhalb des Punkts, wenn rechts davon eine andere Linie weiterläuft
+      const t = e.s.label_oben
+        ? svgEl("text", { x: e.x - 6, y: e.y - 10, "text-anchor": "end", class: "endlabel" })
+        : svgEl("text", { x: e.x + 9, y: e.y + 4, class: "endlabel" });
+      t.appendChild(svgEl("tspan", { class: "endwert" }, `${zahl(e.wert)} `));
+      t.appendChild(svgEl("tspan", {}, e.s.name));
+      svg.appendChild(t);
+    }
+    enden.splice(0, enden.length, ...enden.filter((e) => e.x >= rand.l + iw - 2));
+    enden.sort((a, b) => a.y - b.y);
+    const abstand = 16;
+    const pos = enden.map((e) => e.y);
+    for (let i = 1; i < pos.length; i++) pos[i] = Math.max(pos[i], pos[i - 1] + abstand);
+    const ueber = pos[pos.length - 1] - (rand.o + ih);
+    if (ueber > 0) for (let i = 0; i < pos.length; i++) pos[i] -= ueber;
+    enden.forEach((e, i) => {
+      const lx = rand.l + iw + 14;
+      if (Math.abs(pos[i] - e.y) > 2) {
+        svg.appendChild(svgEl("path", { d: `M${e.x + 6},${e.y} L${lx - 4},${pos[i]}`, class: "fuehrung" }));
+      }
+      const t = svgEl("text", { x: lx, y: pos[i] + 4, class: "endlabel" });
+      t.appendChild(svgEl("tspan", { class: "endwert" }, `${zahl(e.wert)} `));
+      t.appendChild(svgEl("tspan", {}, e.s.name));
+      svg.appendChild(t);
+    });
+  }
+
+  // Hover-Ebene: Fadenkreuz rastet auf den nächsten Zeitpunkt ein
+  const linie = svgEl("line", { y1: rand.o, y2: rand.o + ih, class: "fadenkreuz", visibility: "hidden" });
+  svg.appendChild(linie);
+  const flaeche = svgEl("rect", { x: rand.l, y: rand.o, width: iw, height: ih, fill: "transparent" });
+  svg.appendChild(flaeche);
+
+  let index = xs.length - 1;
+  function zeige(i, cx, cy) {
+    index = Math.max(0, Math.min(xs.length - 1, i));
+    const x = xs[index];
+    linie.setAttribute("x1", X(x)); linie.setAttribute("x2", X(x));
+    linie.setAttribute("visibility", "visible");
+    const zeilen = d.serien.map((s) => {
+      const p = s.punkte.find((q) => q[0] === x);
+      return { farbe: s.farbe, name: s.name, wert: p ? `${zahl(p[1])} ${d.einheit}` : "–", notiz: p && p[2] ? p[2] : null, sort: p ? p[1] : -Infinity };
+    }).sort((a, b) => b.sort - a.sort);
+    const r = svg.getBoundingClientRect();
+    zeigeTooltip(d.xLabel ? d.xLabel(x) : zeitLabel(x), zeilen, cx ?? r.left + X(x), cy ?? r.top + rand.o + 20);
+  }
+  flaeche.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect();
+    const t = xmin + ((ev.clientX - r.left - rand.l) / iw) * (xmax - xmin);
+    let best = 0;
+    xs.forEach((x, i) => { if (Math.abs(zeit(x) - t) < Math.abs(zeit(xs[best]) - t)) best = i; });
+    zeige(best, ev.clientX, ev.clientY);
+  });
+  const weg = () => { linie.setAttribute("visibility", "hidden"); versteckeTooltip(); };
+  flaeche.addEventListener("pointerleave", weg);
+
+  const huelle = el("div", { class: "plot", tabindex: "0", "aria-label": `${d.titel}. Pfeiltasten wählen den Zeitpunkt.` });
+  huelle.addEventListener("focus", () => zeige(index));
+  huelle.addEventListener("blur", weg);
+  huelle.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") { zeige(index - 1); ev.preventDefault(); }
+    if (ev.key === "ArrowRight") { zeige(index + 1); ev.preventDefault(); }
+  });
+  huelle.appendChild(svg);
+  ziel.replaceChildren(huelle);
+}
+
+// ---------- Säulen als kleine Vielfache (gemeinsame Skala) ----------
+
+function saeulendiagramm(ziel, d) {
+  const breite = Math.max(240, ziel.clientWidth);   // nie breiter als die Karte (Handy)
+  const rand = { l: 46, r: 12, o: 22, u: 26 };
+  const hoehe = 150;
+  const iw = breite - rand.l - rand.r, ih = hoehe - rand.o - rand.u;
+  const alle = d.panels.flatMap((p) => p.balken);
+  const ya = achse(Math.min(0, ...alle.map((b) => b.wert)), Math.max(...alle.map((b) => b.wert)), 3);
+  const xmin = Math.min(...alle.map((b) => zeit(b.x))), xmax = Math.max(...alle.map((b) => zeit(b.x)));
+  const schritt = iw / ((xmax - xmin) * 12 + 1);
+  const bw = Math.max(2, Math.min(24, schritt - 2));
+  const X = (x) => rand.l + (zeit(x) - xmin) * 12 * schritt + schritt / 2;
+  const Y = (y) => rand.o + ih - ((y - ya.von) / (ya.bis - ya.von)) * ih;
+
+  const huelle = el("div", { class: "vielfache" });
+  for (const p of d.panels) {
+    const svg = svgEl("svg", { width: breite, height: hoehe, viewBox: `0 0 ${breite} ${hoehe}`, role: "img",
+      "aria-label": `${d.titel}: ${p.name}` });
+    // Panelname mit Farbschlüssel (Text in Textfarbe, Farbe nur am Schlüssel)
+    svg.appendChild(svgEl("rect", { x: rand.l, y: 4, width: 10, height: 10, rx: 2, fill: p.farbe }));
+    svg.appendChild(svgEl("text", { x: rand.l + 16, y: 13, class: "panelname" }, p.name));
+    for (const t of ya.ticks) {
+      svg.appendChild(svgEl("line", { x1: rand.l, x2: rand.l + iw, y1: Y(t), y2: Y(t), class: t === 0 ? "achse" : "raster" }));
+      svg.appendChild(svgEl("text", { x: rand.l - 8, y: Y(t) + 4, "text-anchor": "end", class: "tick" }, zahl(t, 0)));
+    }
+    const jSchritt = jahresSchritt(Math.floor(xmax) - Math.ceil(xmin) + 1, iw);
+    for (let j = Math.ceil(xmin); j <= xmax; j++) {
+      if ((Math.floor(xmax) - j) % jSchritt) continue;
+      svg.appendChild(svgEl("text", { x: rand.l + (j - xmin) * 12 * schritt, y: hoehe - 8, "text-anchor": "middle", class: "tick" }, String(j)));
+    }
+    // Säulen: 4px rund am Datenende, eckig an der Grundlinie
+    let groesster = p.balken[0];
+    for (const b of p.balken) {
+      if (b.wert > groesster.wert) groesster = b;
+      const x0 = X(b.x) - bw / 2, y0 = Y(0), y1 = Y(b.wert);
+      const h = Math.abs(y0 - y1), r = Math.min(4, h, bw / 2);
+      const oben = b.wert >= 0;
+      const pfad = oben
+        ? `M${x0},${y0} V${y1 + r} Q${x0},${y1} ${x0 + r},${y1} H${x0 + bw - r} Q${x0 + bw},${y1} ${x0 + bw},${y1 + r} V${y0} Z`
+        : `M${x0},${y0} V${y1 - r} Q${x0},${y1} ${x0 + r},${y1} H${x0 + bw - r} Q${x0 + bw},${y1} ${x0 + bw},${y1 - r} V${y0} Z`;
+      const saeule = svgEl("path", { d: pfad, fill: p.farbe, class: b.schnitt ? "saeule schnitt" : "saeule" });
+      svg.appendChild(saeule);
+      // Trefferfläche größer als die Säule
+      const treffer = svgEl("rect", { x: X(b.x) - schritt / 2, y: rand.o, width: schritt, height: ih, fill: "transparent", tabindex: "0" });
+      const zeige = (cx, cy) => {
+        saeule.classList.add("aktiv");
+        zeigeTooltip(b.zeitraum, [{ farbe: p.farbe, name: p.name, wert: `${zahl(b.anzeige)} GW`,
+          notiz: b.schnitt ? `Zeitraum über ${b.monate} Monate – im Diagramm als Durchschnitt ${zahl(b.wert)} GW je Monat` : null }], cx, cy);
+      };
+      treffer.addEventListener("pointermove", (ev) => zeige(ev.clientX, ev.clientY));
+      treffer.addEventListener("focus", () => { const r = treffer.getBoundingClientRect(); zeige(r.right, r.top + 20); });
+      const weg = () => { saeule.classList.remove("aktiv"); versteckeTooltip(); };
+      treffer.addEventListener("pointerleave", weg);
+      treffer.addEventListener("blur", weg);
+      svg.appendChild(treffer);
+    }
+    // Nur den Höchstwert beschriften
+    svg.appendChild(svgEl("text", { x: X(groesster.x), y: Y(groesster.wert) - 5, "text-anchor": "middle", class: "endlabel" },
+      `${zahl(groesster.wert)}`));
+    huelle.appendChild(svg);
+  }
+  ziel.replaceChildren(huelle);
+}
+
+// ---------- Tabellenansicht ----------
+
+function tabelle(d) {
+  const t = el("table");
+  const kopf = el("tr");
+  if (d.typ === "saeulen") {
+    kopf.appendChild(el("th", {}, "Zeitraum"));
+    for (const p of d.panels) kopf.appendChild(el("th", {}, `${p.name} (GW)`));
+    t.appendChild(kopf);
+    const zeitraeume = [...new Map(d.panels.flatMap((p) => p.balken.map((b) => [b.zeitraum, b]))).values()];
+    for (const b0 of zeitraeume) {
+      const z = el("tr");
+      z.appendChild(el("td", {}, b0.zeitraum));
+      for (const p of d.panels) {
+        const b = p.balken.find((q) => q.zeitraum === b0.zeitraum);
+        z.appendChild(el("td", {}, b ? zahl(b.anzeige) : "–"));
+      }
+      t.appendChild(z);
+    }
+    return t;
+  }
+  kopf.appendChild(el("th", {}, "Zeitpunkt"));
+  for (const s of d.serien) kopf.appendChild(el("th", {}, `${s.name} (${d.einheit})`));
+  t.appendChild(kopf);
+  const xs = [...new Set(d.serien.flatMap((s) => s.punkte.map((p) => p[0])))].sort((a, b) => zeit(a) - zeit(b));
+  for (const x of xs) {
+    const z = el("tr");
+    z.appendChild(el("td", {}, d.xLabel ? d.xLabel(x) : zeitLabel(x)));
+    for (const s of d.serien) {
+      const p = s.punkte.find((q) => q[0] === x);
+      z.appendChild(el("td", {}, p ? zahl(p[1]) + (p[2] ? ` (${p[2]})` : "") : "–"));
+    }
+    t.appendChild(z);
+  }
+  return t;
+}
+
+// ---------- Plan-Ist-Tabelle ----------
+// Alle Texte kommen fertig aus seite.py; hier wird nur angeordnet (textContent).
+
+function planTabelle(zeilen) {
+  const t = el("table", { class: "plan" });
+  const kopf = el("tr", { class: "plan-kopf" });
+  const koepfe = DATEN.plan_koepfe || ["Kennzahl", "Ziel", "Ist", "Abweichung", "Bewertung"];
+  for (const h of koepfe) kopf.appendChild(el("th", {}, h));
+  t.appendChild(kopf);
+  let plan = null;
+  for (const z of zeilen) {
+    if (z.plan !== plan) {
+      plan = z.plan;
+      const r = el("tr", { class: "plan-gruppe" });
+      r.appendChild(el("td", { colspan: "5" }, plan));
+      t.appendChild(r);
+    }
+    const r = el("tr");
+    const k = el("td", {}, z.kennzahl);
+    if (z.zusatz) k.appendChild(el("div", { class: "plan-zusatz" }, z.zusatz));
+    r.appendChild(k);
+    r.appendChild(el("td", { "data-label": koepfe[1] }, z.ziel));
+    const ist = el("td", { "data-label": "Ist" }, z.ist);
+    ist.appendChild(el("div", { class: "plan-zusatz" }, z.ist_stand));
+    r.appendChild(ist);
+    r.appendChild(el("td", { "data-label": koepfe[3] }, z.abweichung));
+    r.appendChild(el("td", { "data-label": "Bewertung", class: "plan-bewertung stufe-" + (["gut", "schlecht", "offen"].includes(z.stufe) ? z.stufe : "offen") }, z.bewertung));
+    t.appendChild(r);
+  }
+  return t;
+}
+
+function quellenLink(text, url) {
+  const sicher = sichererLink(url);
+  return sicher ? el("a", { href: sicher, rel: "noopener noreferrer", target: "_blank" }, text) : el("span", {}, text);
+}
+
+function planBelege(zeilen) {
+  const liste = el("ol", { class: "belege" });
+  for (const z of zeilen) {
+    const li = el("li");
+    li.appendChild(el("strong", {}, `${z.kennzahl} (${z.ziel}): `));
+    li.appendChild(el("span", { lang: z.sprache || "zh" }, `„${z.zitat}“ – `));
+    li.appendChild(quellenLink(z.dokument, z.link));
+    if (z.ist_link) {
+      li.appendChild(el("br"));
+      li.appendChild(el("span", {}, "Ist: "));
+      li.appendChild(el("span", { lang: "zh" }, `„${z.ist_zitat}“ – `));
+      li.appendChild(quellenLink(z.ist_dokument, z.ist_link));
+    }
+    if (z.hinweis) li.appendChild(el("div", { class: "plan-zusatz" }, z.hinweis));
+    liste.appendChild(li);
+  }
+  return liste;
+}
+
+// ---------- Neuigkeiten ----------
+
+function datumKurz(iso) {
+  const [j, m, t] = iso.split("-");
+  return `${t}.${m}.${j}`;
+}
+
+function beilageName(titel, weitere) {
+  if (weitere) return "weitere Meldung";
+  if (titel.includes("答记者问")) return "Interview";
+  if (titel.includes("一图读懂")) return "Infografik";
+  return "Erläuterung";
+}
+
+function newsKasten(eintraege) {
+  const liste = document.getElementById("news-liste");
+  if (!liste) return;   // Seite ohne Neuigkeiten-Kasten (z. B. Indien)
+  for (const n of eintraege) {
+    const li = el("li", { class: "news-eintrag" });
+    const kopf = el("div", { class: "news-kopf" });
+    if (n.hoch) kopf.appendChild(el("span", { class: "news-punkt", title: "wichtig" }));
+    kopf.appendChild(el("span", {}, `${datumKurz(n.datum)} · ${n.kategorie}`));
+    li.appendChild(kopf);
+    const url = sichererLink(n.link);
+    li.appendChild(url ? el("a", { class: "news-titel", href: url, rel: "noopener noreferrer", target: "_blank", title: n.titel_original }, n.titel)
+      : el("span", { class: "news-titel" }, n.titel));
+    li.appendChild(el("p", { class: "news-text", title: n.text }, n.text));
+    if (n.kennzahlen.length) {
+      const ul = el("ul", { class: "news-zahlen" });
+      for (const k of n.kennzahlen.slice(0, 3)) ul.appendChild(el("li", { title: `Beleg im Original: ${k.beleg}` }, k.text));
+      li.appendChild(ul);
+    }
+    if (n.bezug) li.appendChild(el("div", { class: "news-bezug" }, `↳ ${n.bezug}`));
+    // Originaltitel nur als Tooltip am Titel; hier nur Beilagen (Interview, Erläuterung …)
+    const orig = el("div", { class: "news-original" });
+    for (const b of n.beilagen) {
+      const bu = sichererLink(b.link);
+      if (!bu) continue;
+      orig.appendChild(document.createTextNode(orig.childNodes.length ? " · " : "Dazu: "));
+      orig.appendChild(el("a", { href: bu, rel: "noopener noreferrer", target: "_blank", title: b.titel_original }, beilageName(b.titel_original, b.weitere)));
+    }
+    if (orig.childNodes.length) li.appendChild(orig);
+    liste.appendChild(li);
+  }
+  document.getElementById("news-gesamt").textContent = String(DATEN.news_gesamt);
+}
+
+// ---------- Menüleiste ----------
+// Sprungmarken zu den Abschnitten; der sichtbare Abschnitt wird hervorgehoben.
+
+function menue() {
+  const ziele = [["kacheln", "Überblick"], ["planziele", "Ziel und Ist"],
+    ...DATEN.diagramme.map((d, i) => [`diagramm-${i + 1}`, d.kurz || d.titel]),
+    ["neuigkeiten", "Neuigkeiten"], ["quellen-abschnitt", "Quellen"]];
+  const ul = document.querySelector("#navi ul");
+  const links = new Map();
+  // Reihenfolge wie auf der Seite (Dokumentreihenfolge), nicht wie in der Liste oben
+  const vorhanden = ziele.filter(([id]) => document.getElementById(id));
+  vorhanden.sort(([a], [b]) =>
+    document.getElementById(a).compareDocumentPosition(document.getElementById(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  for (const [id, text] of vorhanden) {
+    // Neuigkeiten stehen auf breiten Bildschirmen ohnehin rechts daneben → Eintrag nur schmal
+    const li = el("li", id === "neuigkeiten" ? { class: "nur-schmal" } : {});
+    const a = el("a", { href: `#${id}` }, text);
+    li.appendChild(a);
+    ul.appendChild(li);
+    links.set(id, a);
+  }
+  // Hervorhebung: der Abschnitt, der zuletzt oben unter der Leiste angekommen ist
+  // (die Neuigkeiten stehen auf breiten Bildschirmen daneben und zählen dort nicht mit)
+  const markiere = () => {
+    const nebenan = window.matchMedia("(min-width: 1101px)").matches;
+    // aktiv = der Abschnitt, dessen Oberkante am dichtesten unter der Leiste liegt (schon erreicht)
+    let aktiv = null, bester = -Infinity;
+    for (const [id] of links) {
+      if (nebenan && id === "neuigkeiten") continue;
+      const oben = document.getElementById(id).getBoundingClientRect().top;
+      if (oben <= 80 && oben > bester) { bester = oben; aktiv = id; }
+    }
+    if (!aktiv) aktiv = [...links.keys()][0];
+    for (const [id, a] of links) {
+      if (id === aktiv) {
+        a.setAttribute("aria-current", "true");
+        // auf schmalen Bildschirmen den aktiven Eintrag in der Leiste sichtbar halten
+        if (a.offsetLeft < ul.scrollLeft || a.offsetLeft + a.offsetWidth > ul.scrollLeft + ul.clientWidth) {
+          ul.scrollLeft = a.offsetLeft - 16;
+        }
+      } else {
+        a.removeAttribute("aria-current");
+      }
+    }
+  };
+  window.addEventListener("scroll", markiere, { passive: true });
+  window.addEventListener("hashchange", markiere);
+  for (const a of links.values()) a.addEventListener("click", () => setTimeout(markiere, 50));
+  window.addEventListener("resize", markiere);
+  markiere();
+}
+
+// ---------- Seite aufbauen ----------
+
+function legende(d) {
+  const l = el("div", { class: "legende" });
+  const eintraege = d.typ === "saeulen" ? d.panels : d.serien;
+  for (const s of eintraege) {
+    const e = el("span", { class: "legende-eintrag" });
+    const art = d.typ === "saeulen" ? "legende-feld" : s.nur_punkt ? "legende-ziel" : s.gestrichelt ? "legende-strich" : "legende-linie";
+    const k = el("span", { class: art });
+    k.style.background = s.farbe;
+    k.style.borderColor = s.farbe;
+    e.appendChild(k);
+    e.appendChild(document.createTextNode(s.name));
+    l.appendChild(e);
+  }
+  return l;
+}
+
+// ---------- Hell/Dunkel-Schalter ----------
+// Ohne Wahl gilt die Einstellung des Systems. Eine Wahl wird im Browser gemerkt
+// (localStorage) und setzt data-theme am <html>-Element; die Farben stehen als
+// CSS-Variablen für beide Modi in der Vorlage, die Diagramme färben sich sofort um.
+
+function modusSchalter() {
+  const knopf = document.getElementById("modus");
+  const systemDunkel = window.matchMedia("(prefers-color-scheme: dark)");
+  let gespeichert = null;
+  try { gespeichert = localStorage.getItem("modus"); } catch (e) { /* z. B. gesperrt */ }
+  if (gespeichert === "light" || gespeichert === "dark") document.documentElement.dataset.theme = gespeichert;
+
+  const aktuell = () => document.documentElement.dataset.theme || (systemDunkel.matches ? "dark" : "light");
+
+  // Symbole als Inline-SVG (Strichfarbe = Textfarbe): Sonne bzw. Mond
+  function symbol(art) {
+    const s = svgEl("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+      "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    if (art === "sonne") {
+      s.appendChild(svgEl("circle", { cx: 12, cy: 12, r: 4 }));
+      for (let i = 0; i < 8; i++) {
+        const w = (i * Math.PI) / 4, c = Math.cos(w), d = Math.sin(w);
+        s.appendChild(svgEl("line", { x1: 12 + 7 * c, y1: 12 + 7 * d, x2: 12 + 9.5 * c, y2: 12 + 9.5 * d }));
+      }
+    } else {
+      s.appendChild(svgEl("path", { d: "M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11z" }));
+    }
+    return s;
+  }
+
+  const beschrifte = () => {
+    const dunkel = aktuell() === "dark";
+    // Der Knopf zeigt, wohin er wechselt: im Dunkeln die Sonne, im Hellen den Mond
+    knopf.replaceChildren(symbol(dunkel ? "sonne" : "mond"));
+    const text = dunkel ? "Zur hellen Ansicht wechseln" : "Zur dunklen Ansicht wechseln";
+    knopf.setAttribute("aria-label", text);
+    knopf.setAttribute("title", text);
+  };
+  knopf.addEventListener("click", () => {
+    const neu = aktuell() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = neu;
+    try { localStorage.setItem("modus", neu); } catch (e) { /* Wahl gilt dann nur bis zum Neuladen */ }
+    beschrifte();
+  });
+  systemDunkel.addEventListener("change", beschrifte);
+  beschrifte();
+}
+
+function baue() {
+  modusSchalter();
+
+  const kacheln = document.getElementById("kacheln");
+  for (const k of DATEN.kacheln) {
+    const c = el("div", { class: "kachel" });
+    c.appendChild(el("div", { class: "kachel-label" }, k.label));
+    c.appendChild(el("div", { class: "kachel-wert" }, k.wert));
+    c.appendChild(el("div", { class: "kachel-zusatz" }, k.zusatz));
+    kacheln.appendChild(c);
+  }
+
+  newsKasten(DATEN.news);
+
+  const plan = document.getElementById("planziele");
+  const planBox = el("div", { class: "plan-box" });
+  planBox.appendChild(planTabelle(DATEN.planziele));
+  plan.appendChild(planBox);
+  const belege = el("details");
+  belege.appendChild(el("summary", {}, "Originalzitate und Quellen"));
+  belege.appendChild(planBelege(DATEN.planziele));
+  plan.appendChild(belege);
+
+  const bereich = document.getElementById("diagramme");
+  const zeichner = [];
+  for (const d of DATEN.diagramme) {
+    if (d.x_jahr) d.xLabel = (x) => `Jan–Okt ${x}`;
+    const karte = el("section", { class: d.breit ? "karte breit" : "karte", id: `diagramm-${DATEN.diagramme.indexOf(d) + 1}` });
+    karte.appendChild(el("h2", {}, d.titel));
+    karte.appendChild(el("p", { class: "untertitel" }, d.untertitel));
+    // Säulenfelder tragen ihren Namen selbst – dort keine zusätzliche Legende
+    if (d.typ !== "saeulen" && d.serien.length > 1) karte.appendChild(legende(d));
+    const flaeche = el("div", { class: "flaeche" });
+    karte.appendChild(flaeche);
+    const hinweis = el("p", { class: "hinweis" }, d.hinweis);
+    karte.appendChild(hinweis);
+    const details = el("details");
+    details.appendChild(el("summary", {}, "Werte als Tabelle"));
+    const box = el("div", { class: "tabelle" });
+    box.appendChild(tabelle(d));
+    details.appendChild(box);
+    karte.appendChild(details);
+    bereich.appendChild(karte);
+    zeichner.push(() => (d.typ === "saeulen" ? saeulendiagramm : liniendiagramm)(flaeche, d));
+  }
+
+  // Quellenliste
+  const liste = document.getElementById("quellen");
+  for (const q of DATEN.quellen) {
+    const li = el("li");
+    li.appendChild(el("span", { class: "q-datum" }, q.datum + " "));
+    const url = sichererLink(q.link);
+    if (url) {
+      const a = el("a", { href: url, rel: "noopener noreferrer", target: "_blank", title: q.titel }, q.anzeige || q.titel);
+      li.appendChild(a);
+    } else {
+      li.appendChild(el("span", { title: q.titel }, q.anzeige || q.titel));
+    }
+    liste.appendChild(li);
+  }
+  document.getElementById("quellen-anzahl").textContent = String(DATEN.quellen.length);
+  document.getElementById("erstellt").textContent = DATEN.erstellt;
+
+  menue();
+
+  const zeichne = () => zeichner.forEach((f) => f());
+  zeichne();
+  let warten;
+  window.addEventListener("resize", () => { clearTimeout(warten); warten = setTimeout(zeichne, 150); });
+
+  // Sprungmarke in der Adresse (z. B. china.html#diagramm-3): Die Abschnitte entstehen erst hier,
+  // der Browser hat beim Laden noch nichts gefunden – deshalb jetzt dorthin springen.
+  if (location.hash) {
+    const ziel = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    // sofort springen (ohne weiches Scrollen, das der Browser beim Laden abbrechen kann)
+    const springe = () => ziel && ziel.scrollIntoView({ behavior: "instant", block: "start" });
+    requestAnimationFrame(springe);
+    // Edge/Chrome stellen beim Neuladen die alte Scrollposition wieder her – danach noch einmal springen
+    window.addEventListener("load", () => setTimeout(springe, 0), { once: true });
+  }
+}
+
+baue();
+</script>
+</body>
+</html>
