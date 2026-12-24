@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GOkGnGb33o8dyzL0qIxNquQLX/94DKsUeHacbo+kphk='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zkDJNv1PjeqvMr06RnDhWrXLV5MdfgOxAry7eVcSWdw='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer"><title>Energy-NEWS&amp;DATA · Australien: alle Meldungen</title><style>
   /* Gemeinsam für alle Seiten: Farben für Tag und Nacht, Kopf mit Landschaft, Menü, Fußzeile.
      Eingesetzt von gestaltung.py. Ohne gemerkte Wahl gilt überall der Tag. */
@@ -66,12 +66,13 @@ h2 { font-size:17px; margin:2px 0 6px; } ul { margin:4px 0; padding-left:18px; }
 details { margin:16px 0; } summary { cursor:pointer; font-weight:600; } li { margin:2px 0; }
 </style></head>
 <body>
-<header class="kopf kopf-seite"><canvas id="kopfszene" aria-hidden="true"></canvas><div class="kopf-innen"><div class="kopfleiste"><span class="marke">Energy-NEWS&amp;DATA</span><nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="index.html">Start</a><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html">EU</a><a href="australien.html">Australien</a><a href="vergleich.html">Vergleich</a><a href="berichte.html">Berichte</a></nav><button type="button" id="modus" class="modus-knopf" aria-label="Tag/Nacht umschalten"></button></div><h1>Australien: Meldungen</h1><p class="unterzeile" id="oben">Pressemitteilungen des Clean Energy Regulator (CER) und Nachrichten der Förderagentur ARENA,
+<header class="kopf kopf-seite"><canvas id="kopfszene" data-region="Australien" aria-hidden="true"></canvas><div class="kopf-innen"><div class="kopfleiste"><span class="marke">Energy-NEWS&amp;DATA</span><nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="index.html">Start</a><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html">EU</a><a href="australien.html">Australien</a><a href="vergleich.html">Vergleich</a><a href="berichte.html">Berichte</a></nav><button type="button" id="modus" class="modus-knopf" aria-label="Tag/Nacht umschalten"></button></div><h1>Australien: Meldungen</h1><p class="unterzeile" id="oben">Pressemitteilungen des Clean Energy Regulator (CER) und Nachrichten der Förderagentur ARENA,
 maschinell auf Deutsch zusammengefasst (Claude). Jede Kennzahl ist gegen den englischen
-Originaltext geprüft (Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.</p><p class="aktualisiert">Aktualisiert <time datetime="2026-12-25T00:02">25.12.2026, 00:02 Uhr</time></p></div></header>
+Originaltext geprüft (Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.</p><p class="aktualisiert">Aktualisiert <time datetime="2026-12-25T00:21">25.12.2026, 00:21 Uhr</time></p></div></header>
 <script>// Landschaft und Solarmodule für die Startseite und den Kopf aller Seiten: vollständig berechnet, keine Bilddateien.
 // szene(canvas, o) → { bauen, boden, modul, ecken, flaeche, klemme, g, slots(), masse() }
-// o: horizont(w, h), tiefe(w, h, H) = Abstand Horizont bis vorderste Reihe, berge(w, h) = Höhe, sonne(w, h) = Radius
+// o: horizont(w, h), tiefe(w, h, H) = Abstand Horizont bis vorderste Reihe, berge(w, h) = Höhe, sonne(w, h) = Radius,
+//    region() = Name aus LAND
 function szene(c, o) {
 const g = c.getContext('2d'), SONNE = .8;
 const ebene = () => { const e = document.createElement('canvas'); return [e, e.getContext('2d')]; };
@@ -94,33 +95,68 @@ const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[
 const NACHT = [.5, .5, .74];   // Lichtfarbe der Nacht, mit jeder Farbe multipliziert
 const rgb = (p, a = 1) => { const f = nacht ? p.map((x, i) => x * NACHT[i]) : p; return `rgba(${f[0] | 0},${f[1] | 0},${f[2] | 0},${a})`; };
 const klemme = (x, u = 0, o = 1) => Math.min(o, Math.max(u, x));
-const DUNST = [246, 219, 184];
 
-// ---------- Berge: Höhenfeld, von vorn nach hinten gezeichnet, Licht von rechts ----------
-function berge() {
+// ---------- Landschaften je Region ----------
+// form: Höhe des Geländes (0 bis etwa 1); hoch: Überhöhung; fels/licht: Schatten- und Lichtseite; boden: hinten, vorn;
+// himmel: oben bis Horizont; rippel: Windrippeln; flecken: Felder im Gelände; deko: was am Horizont steht
+const weich = (x, u, v) => { const t = klemme((x - u) / (v - u)); return t * t * (3 - 2 * t); };
+const huegel = (x, y) => .62 * rauschen(x, y) + .27 * rauschen(x * 2.1 + 9, y * 2.1) + .11 * rauschen(x * 4.3, y * 4.3 + 7);
+const LAND = {
+  China: { form: (x, z) => Math.max(0, grate(x * 2.3 + 9.2, z * 1.9 + 3.1) - .2), hoch: 607, schnee: 1, rippel: 1,
+    fels: [92, 70, 92], licht: [226, 160, 118], dunst: [246, 219, 184], boden: [[244, 208, 160], [212, 152, 92]],
+    himmel: ['#74bdd8', '#b5d9d6', '#f6e2bd', '#fbd3a0'] },
+  Indien: { form: (x, z) => .2 + .62 * huegel(x * 2.6 + 4, z * 2.2) * (.55 + .75 * rauschen(x * .9 + 2, z)), hoch: 470, rippel: .2,
+    fels: [88, 92, 74], licht: [206, 176, 98], dunst: [252, 214, 158], boden: [[236, 204, 128], [176, 142, 66]],
+    himmel: ['#8cc3cf', '#cfd9bd', '#fbdc9c', '#ffbf7c'], deko: 'palmen' },
+  USA: { form: (x, z) => { const n = huegel(x * 3.1 + 1.7, z * 2.4 + 6.2) + .05 * (rauschen(x * 16, z * 16) - .5); // Tafelberge auf Schuttkegeln
+      return .5 * weich(n, .53, .57) + .16 * weich(n, .4, .54) + .09 * weich(n, .62, .64) + .03 * rauschen(x * 9, z * 9); }, hoch: 640, schichten: 1, rippel: .3,
+    fels: [120, 52, 46], licht: [232, 126, 74], dunst: [248, 208, 172], boden: [[232, 168, 118], [186, 104, 66]],
+    himmel: ['#5fafe0', '#a3d2e6', '#e6e2d2', '#fbd6ae'] , deko: 'buesche', busch: [118, 122, 84] },
+  EU: { form: (x, z) => .72 * weich(huegel(x * 3.2 + 7.3, z * 1.9 + 2), .2, .95) + .06, hoch: 640, rippel: 0, flecken: 1,
+    fels: [44, 92, 66], licht: [150, 188, 84], dunst: [222, 232, 214], boden: [[166, 194, 104], [98, 144, 66]],
+    himmel: ['#6db7e2', '#a9d6ea', '#dcecea', '#f7ecd0'], wolken: 1, deko: 'windraeder' },
+  Australien: { form: (x, z) => { const n = huegel(x * 1.7 + 3.4, z * 1.6 + 8); // runde Felsrücken mit Rinnen
+      return .5 * weich(n, .44, .66) * (1 - .07 * Math.abs(Math.sin(x * 34 + rauschen(x * 6, z * 3) * 5))); }, hoch: 520, rippel: .6,
+    fels: [112, 34, 30], licht: [226, 92, 48], dunst: [246, 190, 150], boden: [[222, 122, 74], [168, 62, 34]],
+    himmel: ['#58aee4', '#9ed3ea', '#efe3cc', '#fdc795'], deko: 'buesche', busch: [150, 150, 88] },
+};
+const P = () => LAND[o.region()] || LAND.China;   // alle übrigen Seiten zeigen die Wüste
+
+// ---------- Gelände: Höhenfeld, von vorn nach hinten gezeichnet, Licht von rechts ----------
+function berge(p) {
   const B = 1400, H = 350, T = 320, [e, q] = ebene(); e.width = B; e.height = H;
   const bild = q.createImageData(B, H), px = bild.data, feld = new Float32Array(B * T), oben = new Int16Array(B).fill(H);
   const tiefe = t => 1 + 2.6 * t / T;
   for (let t = 0; t < T; t++) {
     const z = tiefe(t), rampe = klemme((z - 1) / .9) ** 1.3;
     for (let x = 0; x < B; x++) {
-      const X = (x / B - .5) * z, links = .2 + .8 * klemme((x / B - .42) / .26) ** 1.5; // links flacher: dort steht der Text
-      feld[t * B + x] = Math.max(0, grate(X * 2.3 + 9.2, z * 1.9 + 3.1) - .2) * rampe * links;
+      const links = .2 + .8 * weich(x / B, .4, .74); // links flacher: dort steht der Text
+      feld[t * B + x] = p.form((x / B - .5) * z, z) * rampe * links;
     }
     for (let r = 0; r < 3; r++) for (let x = 1, i = t * B + 1; x < B - 1; x++, i++) feld[i] = (feld[i - 1] + 2 * feld[i] + feld[i + 1]) / 4; // Kanten glätten
   }
   for (let t = 0; t < T - 1; t++) {
     const z = tiefe(t), fern = klemme((z - 1) / 2.6);
     for (let x = 0; x < B; x++) {
-      const i = t * B + x, y0 = feld[i], y = Math.max(0, Math.round(H - 1 - y0 * 607 / z));
+      const i = t * B + x, y0 = feld[i], y = Math.max(0, Math.round(H - 1 - y0 * p.hoch / z));
       if (y >= oben[x]) continue;
       const dx = (feld[t * B + Math.min(B - 1, x + 2)] - feld[t * B + Math.max(0, x - 2)]) * B / (4 * z), dz = (feld[i + B] - y0) * T / 2.6;
-      const licht = klemme(.46 - dx * .3 - dz * .07), steil = Math.hypot(dx, dz);
-      let f = mix([92, 70, 92], [226, 160, 118], licht);
-      const schnee = klemme((y0 - .4 + (rauschen(x * .077, t * .11) - .5) * .12) * 9) * klemme(1.5 - steil * .28);
-      f = mix(f, mix([148, 158, 192], [255, 246, 234], licht), schnee * .9);
+      const licht = klemme(.46 - dx * .3 - dz * .07), X = (x / B - .5) * z;
+      let f = mix(p.fels, p.licht, licht);
+      if (p.schnee) {
+        const schnee = klemme((y0 - .4 + (rauschen(x * .077, t * .11) - .5) * .12) * 9) * klemme(1.5 - Math.hypot(dx, dz) * .28);
+        f = mix(f, mix([148, 158, 192], [255, 246, 234], licht), schnee * .9);
+      }
+      if (p.flecken) { // Felder und Waldstücke
+        const n = zufall(Math.floor(X * 16 + rauschen(X * 5, z * 5)), Math.floor(z * 11)), wald = weich(rauschen(X * 7 + 3, z * 7), .56, .62);
+        f = mix(f, n > .72 ? [222, 200, 98] : n > .45 ? [122, 168, 74] : f, .5);
+        f = mix(f, [34, 74, 54], wald * .8);
+      }
       for (let r = y; r < oben[x]; r++) {
-        const nebel = klemme(fern * .5 + .5 * (r / H) ** 5), k = (r * B + x) * 4, m = mix(f, DUNST, nebel);
+        const nebel = klemme(fern * .5 + .5 * (r / H) ** 5), k = (r * B + x) * 4;
+        let m = f;
+        if (p.schichten) m = mix(f, [246, 190, 140], .3 * weich(rauschen(x * .006, (H - r) * z * .085), .45, .7)); // Gesteinsbänder
+        m = mix(m, p.dunst, nebel);
         px[k] = m[0]; px[k + 1] = m[1]; px[k + 2] = m[2]; px[k + 3] = 255;
       }
       oben[x] = y;
@@ -128,23 +164,67 @@ function berge() {
   }
   q.putImageData(bild, 0, 0); return e;
 }
-// ---------- Sand: Körnung und Windrippeln, perspektivisch gestaucht ----------
-function sand() {
+// ---------- Boden: Körnung und Windrippeln, perspektivisch gestaucht ----------
+function sand(p) {
   const B = 700, H = 280, [e, q] = ebene(); e.width = B; e.height = H;
-  const bild = q.createImageData(B, H), px = bild.data;
+  const bild = q.createImageData(B, H), px = bild.data, [hinten, vorn] = p.boden;
+  const hellste = mix(hinten, [255, 246, 200], .5), dunkelste = mix(vorn, [40, 24, 40], .4);
   for (let y = 0; y < H; y++) {
     const z = H / (y + 6), nah = klemme(y / H * 2.2);
     for (let x = 0; x < B; x++) {
       const X = (x / B - .5) * z * 9, Z = z * 9;
-      const welle = rauschen(X * .55, Z * .5) - .5, rippel = Math.sin(Z * 9 + rauschen(X * 1.3, Z) * 9) * .5;
-      const hell = welle * .34 + rippel * .05 * nah + (zufall(x, y) - .5) * .05;
-      const f = mix(mix([244, 208, 160], [212, 152, 92], y / H), hell > 0 ? [255, 226, 176] : [150, 92, 66], Math.abs(hell) * 1.5), k = (y * B + x) * 4;
+      const welle = rauschen(X * .55, Z * .5) - .5, rippel = Math.sin(Z * 9 + rauschen(X * 1.3, Z) * 9) * .5 * p.rippel;
+      const hell = welle * .34 + rippel * .05 * nah + (zufall(x, y) - .5) * (p.rippel ? .05 : .12);
+      const f = mix(mix(hinten, vorn, y / H), hell > 0 ? hellste : dunkelste, Math.abs(hell) * 1.5), k = (y * B + x) * 4;
       px[k] = f[0]; px[k + 1] = f[1]; px[k + 2] = f[2]; px[k + 3] = 255;
     }
   }
   q.putImageData(bild, 0, 0); return e;
 }
-const BERGE = berge(), SAND = sand();   // einmal berechnen, danach nur skalieren
+const fertig = new Map();   // je Landschaft einmal berechnen, danach nur skalieren
+const gelaende = p => fertig.get(p) || fertig.set(p, [berge(p), sand(p)]).get(p);
+
+// ---------- Was am Horizont steht ----------
+function deko(p, H, m) { // m: Höhe der Berge als Maßstab
+  const busch = (x, y, r, f) => { // drei Kuppen, Licht von rechts oben, Schatten am Boden
+    b.fillStyle = 'rgba(40,30,40,.18)'; b.beginPath(); b.ellipse(x - r * .5, y, r * 1.9, r * .28, 0, 0, 7); b.fill();
+    for (const [u, v, k, hell] of [[-.7, .3, .62, -.12], [.75, .32, .66, .08], [0, .5, .85, 0], [.25, .72, .5, .2]]) {
+      b.fillStyle = rgb(mix(f, hell > 0 ? [255, 244, 190] : [30, 36, 40], Math.abs(hell))); b.beginPath(); b.ellipse(x + u * r, y - v * r, k * r, k * r * .72, 0, 0, 7); b.fill();
+    }
+  };
+  const farbe = f => rgb(mix(f, p.dunst, .3));
+  if (p.deko === 'windraeder') {
+    for (const [u, k] of [[.535, .5], [.58, .62], [.63, .5], [.9, .72], [.965, .56]]) {
+      const x = w * u, y = H + m * .05, t = m * k, r = t * .5, s = Math.max(1, t * .022), dreh = zufall(u * 1000 | 0, 4) * 2;
+      b.fillStyle = b.strokeStyle = rgb([250, 251, 252]);
+      flaeche(b, [[x - s, y], [x + s, y], [x + s * .5, y - t], [x - s * .5, y - t]]); b.fill();
+      for (let i = 0; i < 3; i++) { // Flügel laufen spitz zu
+        const a = dreh + i * Math.PI * 2 / 3, c = Math.cos(a), d = Math.sin(a);
+        flaeche(b, [[x - d * s, y - t + c * s], [x + c * r, y - t + d * r], [x + d * s, y - t - c * s]]); b.fill();
+      }
+      b.beginPath(); b.arc(x, y - t, s * 1.5, 0, 7); b.fill();
+    }
+    for (let i = 0; i < 46; i++) { // Hecken und Baumgruppen
+      const x = w * zufall(i, 31), r = m * (.018 + .03 * zufall(i, 32)), y = H + m * (.03 + .1 * zufall(i, 33));
+      busch(x, y, r * 1.2, mix([40, 84 + 30 * zufall(i, 34), 52], p.dunst, .25));
+    }
+  } else if (p.deko === 'palmen') {
+    for (let i = 0; i < 17; i++) {
+      const x = w * (.42 + .6 * zufall(i, 41)), t = m * (.16 + .2 * zufall(i, 42)), y = H + m * .09, n = (zufall(i, 43) - .5) * t * .3;
+      b.strokeStyle = farbe([74, 58, 46]); b.lineWidth = Math.max(1, t * .045); b.lineCap = 'round';
+      b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(x, y - t * .6, x + n, y - t); b.stroke();
+      b.strokeStyle = farbe([52, 86, 50]); b.lineWidth = Math.max(1, t * .05); b.beginPath();
+      for (let j = 0; j < 8; j++) { const a = -Math.PI * j / 7, c = Math.cos(a) * t * .36, d = Math.sin(a) * t * .2; b.moveTo(x + n, y - t); b.quadraticCurveTo(x + n + c * .6, y - t + d - t * .06, x + n + c, y - t + d + t * .16); }
+      b.stroke();
+    }
+    for (let i = 0; i < 40; i++) { const x = w * zufall(i, 44), r = m * (.015 + .03 * zufall(i, 45)); busch(x, H + m * (.07 + .05 * zufall(i, 46)), r, mix([84, 104, 58], p.dunst, .3)); }
+  } else if (p.deko === 'buesche') {
+    for (let i = 0; i < 130; i++) { // Grasbüschel, nach vorn größer
+      const u = zufall(i, 51) ** 2, y = H + m * .05 + (h - H) * u * .8, r = m * (.012 + .075 * u), x = w * zufall(i, 52);
+      busch(x, y, r * .85, mix(mix(p.busch, [70, 80, 50], zufall(i, 53) * .5), p.dunst, .4 * (1 - u)));
+    }
+  }
+}
 
 function getoent(bild, farbe) { // Bild einfärben, Durchsichtigkeit behalten
   const [e, q] = ebene(); e.width = bild.width; e.height = bild.height;
@@ -152,9 +232,9 @@ function getoent(bild, farbe) { // Bild einfärben, Durchsichtigkeit behalten
   q.globalCompositeOperation = 'destination-in'; q.drawImage(bild, 0, 0); return e;
 }
 function landschaft() {
-  const H = horizont, sx = w * SONNE, sy = H * .5, r = o.sonne(w, h);
+  const p = P(), [BERGE, SAND] = gelaende(p), H = horizont, sx = w * SONNE, sy = H * .5, r = o.sonne(w, h);
   let f = b.createLinearGradient(0, 0, 0, H);
-  (nacht ? ['#141d45', '#3a3872', '#a45c6c', '#e79a6a'] : ['#74bdd8', '#b5d9d6', '#f6e2bd', '#fbd3a0']).forEach((x, i) => f.addColorStop([0, .5, .8, 1][i], x));
+  (nacht ? ['#141d45', '#3a3872', '#a45c6c', '#e79a6a'] : p.himmel).forEach((x, i) => f.addColorStop([0, .5, .8, 1][i], x));
   b.fillStyle = f; b.fillRect(0, 0, w, h);
   if (nacht) for (let i = 0; i < 90; i++) { const y = zufall(i, 21) ** 1.6 * H * .7; b.fillStyle = `rgba(255,255,255,${.75 * (1 - y / H) * zufall(i, 23)})`; b.fillRect(zufall(i, 22) * w, y, 1.6, 1.6); }
   const schein = nacht ? .35 : 1;
@@ -168,14 +248,23 @@ function landschaft() {
     f = b.createRadialGradient(0, 0, 0, 0, 0, a); f.addColorStop(0, `rgba(255,250,238,${nacht ? .14 : .6})`); f.addColorStop(1, 'rgba(255,250,238,0)');
     b.fillStyle = f; b.beginPath(); b.arc(0, 0, a, 0, 7); b.fill(); b.restore();
   }
+  if (p.wolken) for (let i = 0; i < 5; i++) { // Haufenwolken mit flacher Unterseite
+    const x = w * [.5, .64, .73, .93, .99][i], y = H * [.2, .42, .16, .22, .5][i], a = Math.min(w, 1400) * [.03, .022, .026, .034, .024][i];
+    for (let j = 0; j < 9; j++) {
+      const u = (j - 4) / 4, k = a * (.95 - .55 * u * u) * (.75 + .4 * zufall(i, j + 60)), X = x + u * a * 1.7, Y = y - k * .35;
+      f = b.createRadialGradient(X + k * .25, Y - k * .3, 0, X, Y, k); f.addColorStop(0, `rgba(255,255,255,${nacht ? .16 : .85})`); f.addColorStop(1, 'rgba(255,255,255,0)');
+      b.fillStyle = f; b.beginPath(); b.arc(X, Y, k, 0, 7); b.fill();
+    }
+  }
   b.imageSmoothingQuality = 'high';
   const breit = Math.max(w, 900), hoch = o.berge(w, h), [bg, sd] = nacht ? [getoent(BERGE, '#6f6fae'), getoent(SAND, '#6a6498')] : [BERGE, SAND];   // auf dem Handy Ausschnitt statt Stauchung
   b.drawImage(bg, (w - breit) * .75, H - hoch + 1, breit, hoch);
   b.drawImage(sd, (w - breit) / 2, H, breit, h - H);
-  const dunst = hoch * .37;
+  const dunst = hoch * .37, DUNST = p.dunst;
   f = b.createLinearGradient(0, H - dunst * .3, 0, H + dunst * .7); // Dunst über dem Horizont
   f.addColorStop(0, rgb(DUNST, 0)); f.addColorStop(.35, rgb(DUNST, .85)); f.addColorStop(1, rgb(DUNST, 0));
   b.fillStyle = f; b.fillRect(0, H - dunst * .3, w, dunst);
+  deko(p, H, hoch);
 }
 
 // ---------- Module ----------
@@ -186,7 +275,7 @@ function gestell(q, o) { // Schatten, Pfosten und Schienen
   const s = o.s, y = o.y + s * .11, matt = 1 - o.d * .6;
   q.fillStyle = `rgba(92,52,48,${.2 * matt})`;
   flaeche(q, [[o.x - s * .1, y + s * .035], [o.x + o.a - s * .1, y + o.p + s * .035], [o.x + o.a, y + o.p - s * .06], [o.x, y - s * .06]]); q.fill();
-  q.strokeStyle = rgb(mix([112, 116, 128], DUNST, o.d * .7), .85); q.lineWidth = Math.max(.5, s * .018); q.beginPath();
+  q.strokeStyle = rgb(mix([112, 116, 128], P().dunst, o.d * .7), .85); q.lineWidth = Math.max(.5, s * .018); q.beginPath();
   for (const u of [.2, .8]) {
     const x = o.x + o.a * u, xo = o.X0 + (o.X1 - o.X0) * u, yo = o.y + o.p * u;
     q.moveTo(x, y + o.p * u); q.lineTo(x, yo); q.lineTo(xo, yo - o.t);
@@ -266,7 +355,7 @@ beschrifte();
 
 const c = document.getElementById('kopfszene');   // fehlt auf der Startseite: dort füllt sich das Feld (startseite.js)
 if (c) {
-  const S = szene(c, { horizont: (w, h) => h - 74, tiefe: () => 230, berge: w => w < 760 ? 74 : 170, sonne: w => w < 760 ? 20 : 30 });
+  const S = szene(c, { horizont: (w, h) => h - 74, tiefe: () => 230, berge: w => w < 760 ? 74 : 170, sonne: w => w < 760 ? 20 : 30, region: () => c.dataset.region });
   let ow, oh;
   const male = () => {
     ow = c.clientWidth; oh = c.clientHeight; S.bauen();
