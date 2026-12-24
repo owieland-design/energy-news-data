@@ -1,25 +1,289 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GOkGnGb33o8dyzL0qIxNquQLX/94DKsUeHacbo+kphk='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer"><title>Energy-NEWS&amp;DATA · Australien: alle Meldungen</title><style>
-:root { color-scheme: light dark; --text:#191919; --text2:#666; --flaeche:#fff; --seite:#f9f9f9; --rand:rgba(11,11,11,.1); }
-@media (prefers-color-scheme: dark) { :root { --text:#efefef; --text2:#9c9c9c; --flaeche:#191919; --seite:#0b0b0b; --rand:rgba(255,255,255,.1); } }
-body { margin:0; background:var(--seite); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-main { max-width:820px; margin:0 auto; padding:24px 16px 48px; }
+  /* Gemeinsam für alle Seiten: Farben für Tag und Nacht, Kopf mit Landschaft, Menü, Fußzeile.
+     Eingesetzt von gestaltung.py. Ohne gemerkte Wahl gilt überall der Tag. */
+  :root {
+    color-scheme: light;
+    --flaeche: #fffdf8; --seite: #fbf1e1; --sand: #f6dcb0;
+    --text: #15223b; --text2: #58627a;
+    --raster: #ece1cf; --achse: #c9bda8; --rand: rgba(21,34,59,0.14);
+    /* Kategoriefarben: Standardpalette, Plätze 1–5 in fester Reihenfolge */
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+    --neutral: #8a8a8a; --gut: #1a7f37; --schlecht: #cf222e;
+    --leiste: #15223b; --kopf-text: #15223b; --kopf-grund: linear-gradient(#74bdd8, #f6e2bd 62%, #d9a463);
+    --breite: 1420px; --rand-innen: 16px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --flaeche: #17233f; --seite: #0f182e; --sand: #26345a;
+    --text: #f0f3fa; --text2: #a9b4ca;
+    --raster: #2c3a5b; --achse: #4b5b7f; --rand: rgba(255,255,255,0.12);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+    --neutral: #929bab; --gut: #4cc764; --schlecht: #ff7b72;
+    --leiste: #0a1122; --kopf-text: #ffffff; --kopf-grund: linear-gradient(#18224e, #a45c6c 62%, #4a3a52);
+  }
+  @media (min-width: 1700px) { :root { --breite: 1880px; --rand-innen: 24px; } }
+  @view-transition { navigation: auto; }   /* weicher Übergang zwischen den Seiten, ohne Skript */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--seite); color: var(--text); overflow-x: clip;
+         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .kopf { position: relative; overflow: hidden; background: var(--kopf-grund); color: var(--kopf-text); view-transition-name: szene; }
+  .kopf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kopf-innen { position: relative; max-width: var(--breite); margin: 0 auto; padding: 14px var(--rand-innen) 0; }
+  .kopf-seite { min-height: 270px; }
+  .kopf-seite .kopf-innen { padding-bottom: 76px; }   /* Platz für das Solarfeld unter dem Text */
+  .kopfleiste { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; margin-bottom: 12px; }
+  .marke { font-size: 18px; font-weight: 700; color: inherit; text-decoration: none; }
+  .laender { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .laender a { color: inherit; font-size: 15px; font-weight: 600; padding: 9px 0 7px; text-decoration: none; border-bottom: 2px solid transparent; }
+  .laender a:hover { border-bottom-color: currentColor; }
+  .laender a[aria-current="page"] { border-bottom-color: currentColor; }
+  .kopf a:focus-visible, .modus-knopf:focus-visible { outline: 3px solid #ffd24d; outline-offset: 2px; }
+  .modus-knopf { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+                 color: inherit; background: none; border: 1px solid currentColor; border-radius: 4px; cursor: pointer; }
+  .kopf h1 { margin: 0; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.05; font-weight: 700; max-width: 17em; text-wrap: balance; color: inherit; }
+  .kopf .unterzeile { margin: 8px 0 0; max-width: 40em; font-size: 16px; line-height: 1.45; color: inherit; }
+  .kopf .aktualisiert { margin: 4px 0 0; font-size: 13px; color: inherit; }
+  .fuss { background: var(--leiste); color: #ffffff; font-size: 14px; margin: 0; }
+  .fuss div { max-width: var(--breite); margin: 0 auto; padding: 20px var(--rand-innen); }
+  .fuss a { color: #ffffff; }
+  @media (max-width: 760px) {
+    .kopfleiste { grid-template-columns: minmax(0, 1fr) auto; }
+    .kopfleiste .laender { grid-column: 1 / -1; grid-row: 2; }
+    .kopf-seite .kopf-innen { padding-bottom: 128px; }   /* und für die Berge */
+    .laender { gap: 0 14px; }
+    .kopf .unterzeile { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+main { max-width:var(--breite); margin:0 auto; padding:20px var(--rand-innen) 48px; }
+main > * { max-width:820px; }
 a { color:var(--text); } .k { color:var(--text2); font-size:13px; } .zh { color:var(--text2); font-size:12.5px; }
-article { background:var(--flaeche); border:1px solid var(--rand); border-radius:8px; padding:12px 16px; margin:10px 0; }
-h2 { font-size:16px; margin:2px 0 6px; } ul { margin:4px 0; padding-left:18px; } .bezug { font-weight:600; font-size:13px; }
+article { background:var(--flaeche); border:1px solid var(--rand); border-radius:6px; padding:12px 16px; margin:10px 0; }
+h2 { font-size:17px; margin:2px 0 6px; } ul { margin:4px 0; padding-left:18px; } .bezug { font-weight:600; font-size:13px; }
 details { margin:16px 0; } summary { cursor:pointer; font-weight:600; } li { margin:2px 0; }
 </style></head>
-<body><main>
-<p><a href="australien.html">← Zur Übersicht</a></p>
-<h1>Energy-NEWS&amp;DATA · Australien: Meldungen</h1>
-<p class="k">Pressemitteilungen des Clean Energy Regulator (CER) und Nachrichten der Förderagentur ARENA,
+<body>
+<header class="kopf kopf-seite"><canvas id="kopfszene" aria-hidden="true"></canvas><div class="kopf-innen"><div class="kopfleiste"><span class="marke">Energy-NEWS&amp;DATA</span><nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="index.html">Start</a><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html">EU</a><a href="australien.html">Australien</a><a href="vergleich.html">Vergleich</a><a href="berichte.html">Berichte</a></nav><button type="button" id="modus" class="modus-knopf" aria-label="Tag/Nacht umschalten"></button></div><h1>Australien: Meldungen</h1><p class="unterzeile" id="oben">Pressemitteilungen des Clean Energy Regulator (CER) und Nachrichten der Förderagentur ARENA,
 maschinell auf Deutsch zusammengefasst (Claude). Jede Kennzahl ist gegen den englischen
-Originaltext geprüft (Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.
-Erstellt am 2026-12-24.</p>
+Originaltext geprüft (Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.</p><p class="aktualisiert">Aktualisiert <time datetime="2026-12-25T00:02">25.12.2026, 00:02 Uhr</time></p></div></header>
+<script>// Landschaft und Solarmodule für die Startseite und den Kopf aller Seiten: vollständig berechnet, keine Bilddateien.
+// szene(canvas, o) → { bauen, boden, modul, ecken, flaeche, klemme, g, slots(), masse() }
+// o: horizont(w, h), tiefe(w, h, H) = Abstand Horizont bis vorderste Reihe, berge(w, h) = Höhe, sonne(w, h) = Radius
+function szene(c, o) {
+const g = c.getContext('2d'), SONNE = .8;
+const ebene = () => { const e = document.createElement('canvas'); return [e, e.getContext('2d')]; };
+const [boden, b] = ebene();   // Landschaft mit leeren Gestellen
+let w, h, dpr, horizont, nacht = false, slots = [];
+
+// ---------- Rauschen und Farben ----------
+const zufall = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+function rauschen(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
+  const o = zufall(i, j), r = zufall(i, j + 1);
+  return (o + (zufall(i + 1, j) - o) * p) * (1 - q) + (r + (zufall(i + 1, j + 1) - r) * p) * q;
+}
+function grate(x, y) { // Summe gefalteter Rauschschichten: scharfe Grate, glatte Täler
+  let s = 0, a = .55, k = 1;
+  for (let o = 0; o < 5; o++) { const n = 1 - Math.abs(2 * rauschen(x, y) - 1); s += n * n * a * k; k = Math.min(1, n * 1.5); a *= .5; x = x * 2.03 + 17; y = y * 2.03 + 5; }
+  return s;
+}
+const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+const NACHT = [.5, .5, .74];   // Lichtfarbe der Nacht, mit jeder Farbe multipliziert
+const rgb = (p, a = 1) => { const f = nacht ? p.map((x, i) => x * NACHT[i]) : p; return `rgba(${f[0] | 0},${f[1] | 0},${f[2] | 0},${a})`; };
+const klemme = (x, u = 0, o = 1) => Math.min(o, Math.max(u, x));
+const DUNST = [246, 219, 184];
+
+// ---------- Berge: Höhenfeld, von vorn nach hinten gezeichnet, Licht von rechts ----------
+function berge() {
+  const B = 1400, H = 350, T = 320, [e, q] = ebene(); e.width = B; e.height = H;
+  const bild = q.createImageData(B, H), px = bild.data, feld = new Float32Array(B * T), oben = new Int16Array(B).fill(H);
+  const tiefe = t => 1 + 2.6 * t / T;
+  for (let t = 0; t < T; t++) {
+    const z = tiefe(t), rampe = klemme((z - 1) / .9) ** 1.3;
+    for (let x = 0; x < B; x++) {
+      const X = (x / B - .5) * z, links = .2 + .8 * klemme((x / B - .42) / .26) ** 1.5; // links flacher: dort steht der Text
+      feld[t * B + x] = Math.max(0, grate(X * 2.3 + 9.2, z * 1.9 + 3.1) - .2) * rampe * links;
+    }
+    for (let r = 0; r < 3; r++) for (let x = 1, i = t * B + 1; x < B - 1; x++, i++) feld[i] = (feld[i - 1] + 2 * feld[i] + feld[i + 1]) / 4; // Kanten glätten
+  }
+  for (let t = 0; t < T - 1; t++) {
+    const z = tiefe(t), fern = klemme((z - 1) / 2.6);
+    for (let x = 0; x < B; x++) {
+      const i = t * B + x, y0 = feld[i], y = Math.max(0, Math.round(H - 1 - y0 * 607 / z));
+      if (y >= oben[x]) continue;
+      const dx = (feld[t * B + Math.min(B - 1, x + 2)] - feld[t * B + Math.max(0, x - 2)]) * B / (4 * z), dz = (feld[i + B] - y0) * T / 2.6;
+      const licht = klemme(.46 - dx * .3 - dz * .07), steil = Math.hypot(dx, dz);
+      let f = mix([92, 70, 92], [226, 160, 118], licht);
+      const schnee = klemme((y0 - .4 + (rauschen(x * .077, t * .11) - .5) * .12) * 9) * klemme(1.5 - steil * .28);
+      f = mix(f, mix([148, 158, 192], [255, 246, 234], licht), schnee * .9);
+      for (let r = y; r < oben[x]; r++) {
+        const nebel = klemme(fern * .5 + .5 * (r / H) ** 5), k = (r * B + x) * 4, m = mix(f, DUNST, nebel);
+        px[k] = m[0]; px[k + 1] = m[1]; px[k + 2] = m[2]; px[k + 3] = 255;
+      }
+      oben[x] = y;
+    }
+  }
+  q.putImageData(bild, 0, 0); return e;
+}
+// ---------- Sand: Körnung und Windrippeln, perspektivisch gestaucht ----------
+function sand() {
+  const B = 700, H = 280, [e, q] = ebene(); e.width = B; e.height = H;
+  const bild = q.createImageData(B, H), px = bild.data;
+  for (let y = 0; y < H; y++) {
+    const z = H / (y + 6), nah = klemme(y / H * 2.2);
+    for (let x = 0; x < B; x++) {
+      const X = (x / B - .5) * z * 9, Z = z * 9;
+      const welle = rauschen(X * .55, Z * .5) - .5, rippel = Math.sin(Z * 9 + rauschen(X * 1.3, Z) * 9) * .5;
+      const hell = welle * .34 + rippel * .05 * nah + (zufall(x, y) - .5) * .05;
+      const f = mix(mix([244, 208, 160], [212, 152, 92], y / H), hell > 0 ? [255, 226, 176] : [150, 92, 66], Math.abs(hell) * 1.5), k = (y * B + x) * 4;
+      px[k] = f[0]; px[k + 1] = f[1]; px[k + 2] = f[2]; px[k + 3] = 255;
+    }
+  }
+  q.putImageData(bild, 0, 0); return e;
+}
+const BERGE = berge(), SAND = sand();   // einmal berechnen, danach nur skalieren
+
+function getoent(bild, farbe) { // Bild einfärben, Durchsichtigkeit behalten
+  const [e, q] = ebene(); e.width = bild.width; e.height = bild.height;
+  q.drawImage(bild, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = farbe; q.fillRect(0, 0, e.width, e.height);
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(bild, 0, 0); return e;
+}
+function landschaft() {
+  const H = horizont, sx = w * SONNE, sy = H * .5, r = o.sonne(w, h);
+  let f = b.createLinearGradient(0, 0, 0, H);
+  (nacht ? ['#141d45', '#3a3872', '#a45c6c', '#e79a6a'] : ['#74bdd8', '#b5d9d6', '#f6e2bd', '#fbd3a0']).forEach((x, i) => f.addColorStop([0, .5, .8, 1][i], x));
+  b.fillStyle = f; b.fillRect(0, 0, w, h);
+  if (nacht) for (let i = 0; i < 90; i++) { const y = zufall(i, 21) ** 1.6 * H * .7; b.fillStyle = `rgba(255,255,255,${.75 * (1 - y / H) * zufall(i, 23)})`; b.fillRect(zufall(i, 22) * w, y, 1.6, 1.6); }
+  const schein = nacht ? .35 : 1;
+  f = b.createRadialGradient(sx, sy, r * .6, sx, sy, r * 7);
+  f.addColorStop(0, `rgba(255,244,205,${.95 * schein})`); f.addColorStop(.18, `rgba(255,232,176,${.5 * schein})`); f.addColorStop(1, 'rgba(255,224,170,0)');
+  b.fillStyle = f; b.fillRect(0, 0, w, H);
+  b.fillStyle = '#fffbea'; b.beginPath(); b.arc(sx, sy, r, 0, 7); b.fill();
+  for (let i = 0; i < 9; i++) { // Schleierwolken
+    const x = w * (.45 + .6 * zufall(i, 3)), y = H * (.12 + .5 * zufall(i, 8)), a = w * (.06 + .1 * zufall(i, 5));
+    b.save(); b.translate(x, y); b.scale(1, .035 + .03 * zufall(i, 9));
+    f = b.createRadialGradient(0, 0, 0, 0, 0, a); f.addColorStop(0, `rgba(255,250,238,${nacht ? .14 : .6})`); f.addColorStop(1, 'rgba(255,250,238,0)');
+    b.fillStyle = f; b.beginPath(); b.arc(0, 0, a, 0, 7); b.fill(); b.restore();
+  }
+  b.imageSmoothingQuality = 'high';
+  const breit = Math.max(w, 900), hoch = o.berge(w, h), [bg, sd] = nacht ? [getoent(BERGE, '#6f6fae'), getoent(SAND, '#6a6498')] : [BERGE, SAND];   // auf dem Handy Ausschnitt statt Stauchung
+  b.drawImage(bg, (w - breit) * .75, H - hoch + 1, breit, hoch);
+  b.drawImage(sd, (w - breit) / 2, H, breit, h - H);
+  const dunst = hoch * .37;
+  f = b.createLinearGradient(0, H - dunst * .3, 0, H + dunst * .7); // Dunst über dem Horizont
+  f.addColorStop(0, rgb(DUNST, 0)); f.addColorStop(.35, rgb(DUNST, .85)); f.addColorStop(1, rgb(DUNST, 0));
+  b.fillStyle = f; b.fillRect(0, H - dunst * .3, w, dunst);
+}
+
+// ---------- Module ----------
+const hill = (x, z) => Math.sin(x / w * 5 + z * .5) * o.tiefe(w, h, horizont) * .03 / Math.sqrt(z);
+const ecken = (o, dy) => [[o.x, o.y + dy], [o.x + o.a, o.y + o.p + dy], [o.X1, o.y + o.p + dy - o.t], [o.X0, o.y + dy - o.t]];
+function flaeche(q, e) { q.beginPath(); e.forEach((p, i) => i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); }
+function gestell(q, o) { // Schatten, Pfosten und Schienen
+  const s = o.s, y = o.y + s * .11, matt = 1 - o.d * .6;
+  q.fillStyle = `rgba(92,52,48,${.2 * matt})`;
+  flaeche(q, [[o.x - s * .1, y + s * .035], [o.x + o.a - s * .1, y + o.p + s * .035], [o.x + o.a, y + o.p - s * .06], [o.x, y - s * .06]]); q.fill();
+  q.strokeStyle = rgb(mix([112, 116, 128], DUNST, o.d * .7), .85); q.lineWidth = Math.max(.5, s * .018); q.beginPath();
+  for (const u of [.2, .8]) {
+    const x = o.x + o.a * u, xo = o.X0 + (o.X1 - o.X0) * u, yo = o.y + o.p * u;
+    q.moveTo(x, y + o.p * u); q.lineTo(x, yo); q.lineTo(xo, yo - o.t);
+  }
+  q.moveTo(o.x, o.y); q.lineTo(o.x + o.a, o.y + o.p); q.stroke();
+}
+function modul(q, o, dy) {
+  const s = o.s, e = ecken(o, dy), [A, B, C, D] = e;
+  const dunst = p => mix(p, [196, 196, 200], o.d * .45);
+  // Glas: unten tiefes Blau, oben spiegelt sich der Himmel, zur Sonne hin warmes Licht
+  const f = q.createLinearGradient(0, A[1], 0, D[1]);
+  f.addColorStop(0, rgb(dunst(mix([10, 22, 52], [58, 62, 92], o.g))));
+  f.addColorStop(.6, rgb(dunst(mix([24, 54, 108], [148, 132, 134], o.g))));
+  f.addColorStop(1, rgb(dunst(mix([74, 124, 180], [255, 226, 176], o.g))));
+  flaeche(q, e); q.fillStyle = f; q.fill();
+  if (s > 12) { // Zellraster, bei nahen Modulen fein, Mittelsteg betont
+    const n = s > 42 ? 10 : 5, m = s > 42 ? 6 : 3, P = (u, v) => [A[0] + (B[0] - A[0]) * u + ((D[0] - A[0]) * (1 - u) + (C[0] - B[0]) * u) * v, A[1] + (B[1] - A[1]) * u - o.t * v];
+    const linie = (p, r) => { q.moveTo(p[0], p[1]); q.lineTo(r[0], r[1]); };
+    q.beginPath(); for (let i = 1; i < n; i++) linie(P(i / n, 0), P(i / n, 1)); for (let i = 1; i < m; i++) linie(P(0, i / m), P(1, i / m));
+    q.strokeStyle = 'rgba(176,204,240,.3)'; q.lineWidth = Math.max(.35, s * .006); q.stroke();
+    if (s > 42) {
+      q.beginPath(); linie(P(.5, 0), P(.5, 1)); q.strokeStyle = 'rgba(205,224,248,.6)'; q.lineWidth = s * .012; q.stroke();
+      flaeche(q, [P(.12, 0), P(.3, 0), P(.52, 1), P(.34, 1)]); q.fillStyle = 'rgba(255,255,255,.07)'; q.fill(); // Glasreflex
+    }
+  }
+  flaeche(q, e); q.strokeStyle = rgb(dunst([206, 214, 224])); q.lineWidth = Math.max(.45, s * .016); q.stroke();
+  if (s > 20) { // sichtbare Rahmenkante vorn
+    flaeche(q, [A, B, [B[0], B[1] + s * .028], [A[0], A[1] + s * .028]]); q.fillStyle = rgb([141, 151, 166]); q.fill();
+  }
+}
+
+function bauen() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = c.clientWidth; h = c.clientHeight; horizont = o.horizont(w, h);
+  nacht = document.documentElement.dataset.theme === 'dark';
+  for (const [e, q] of [[c, g], [boden, b]]) { e.width = w * dpr; e.height = h * dpr; q.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  landschaft(); slots = [];
+  const H = horizont, tiefe = o.tiefe(w, h, H), cx = w * .5, reihen = [];
+  for (let z = 1; z < 11; z *= 1.2) {
+    const s = tiefe * .25 / z, tisch = 8 * s + s * .55, row = [];  // Tische zu 8 Modulen, dazwischen Wege zum Fluchtpunkt
+    for (let k = -Math.ceil(cx / tisch) - 1; k <= cx / tisch + 1; k++) for (let i = 0; i < 8; i++) {
+      const x = cx + k * tisch + s * .275 + i * s, a = s * .965, ho = hill(x, z), y = H + tiefe / z + ho - s * .11;
+      if (x > w || x + a < 0 || y - s * .5 > h) continue;
+      const oben = x => cx + (x - cx) * .95, nah = Math.exp(-(((x - w * SONNE) / (w * .17)) ** 2));
+      row.push({ x, y, a, s, t: s * .48, p: hill(x + a, z) - ho, X0: oben(x), X1: oben(x + a), d: klemme((z - 1) / 10), g: klemme(nah * .75 + zufall(k * 8 + i, z * 50 | 0) * .1) });
+    }
+    row.sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx)); slots.push(...row); reihen.unshift(row);
+  }
+  for (const row of reihen) for (const m of row) gestell(b, m);
+}
+return { bauen, boden, modul, ecken, flaeche, klemme, g, slots: () => slots, masse: () => ({ w, h, dpr }) };
+}
+// Kopf aller Seiten: Tag/Nacht-Schalter und Landschaft. Läuft direkt nach dem Kopf, damit das Bild beim
+// Seitenwechsel sofort da ist. Ohne gemerkte Wahl gilt der Tag; die Wahl liegt nur im Browser (localStorage).
+{
+const wurzel = document.documentElement, knopf = document.getElementById('modus');
+let gemerkt = null;
+try { gemerkt = localStorage.getItem('modus'); } catch (e) { /* z. B. gesperrt */ }
+if (gemerkt === 'light' || gemerkt === 'dark') wurzel.dataset.theme = gemerkt;
+const dunkel = () => wurzel.dataset.theme === 'dark';
+
+function beschrifte() { // Der Knopf zeigt, wohin er wechselt: nachts die Sonne, am Tag den Mond
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  for (const [k, v] of Object.entries({ width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+  p.setAttribute('d', dunkel() ? 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
+    : 'M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11z');
+  s.appendChild(p); knopf.replaceChildren(s);
+  const text = dunkel() ? 'Zur Tagansicht wechseln' : 'Zur Nachtansicht wechseln';
+  knopf.setAttribute('aria-label', text); knopf.title = text;
+}
+knopf.addEventListener('click', () => {
+  const neu = dunkel() ? 'light' : 'dark';
+  wurzel.dataset.theme = neu;
+  try { localStorage.setItem('modus', neu); } catch (e) { /* gilt dann nur bis zum Neuladen */ }
+  beschrifte(); document.dispatchEvent(new Event('modus'));
+});
+beschrifte();
+
+const c = document.getElementById('kopfszene');   // fehlt auf der Startseite: dort füllt sich das Feld (startseite.js)
+if (c) {
+  const S = szene(c, { horizont: (w, h) => h - 74, tiefe: () => 230, berge: w => w < 760 ? 74 : 170, sonne: w => w < 760 ? 20 : 30 });
+  let ow, oh;
+  const male = () => {
+    ow = c.clientWidth; oh = c.clientHeight; S.bauen();
+    S.g.drawImage(S.boden, 0, 0, ow, oh);
+    for (const m of S.slots().toReversed()) S.modul(S.g, m, 0);   // hinten zuerst
+  };
+  male();
+  const beobachter = new ResizeObserver(() => { if (c.clientWidth !== ow || c.clientHeight !== oh) male(); });
+  beobachter.observe(c); document.addEventListener('modus', male);
+}
+}
+</script>
+<main>
+<p><a href="australien.html">← Zur Übersicht Australien</a></p>
 <article><div class="k">● 2026-12-22 · Speicher</div><h2><a href="https://cer.gov.au/news-and-media/media/2026/december/industry-notice-upcoming-changes-to-home-battery-rebate" rel="noopener noreferrer" title="Industry on notice for upcoming changes to home battery rebate">CER mahnt Händler zu korrekter Information über Änderungen der Batterieförderung</a></h2><p>Der Clean Energy Regulator (CER, verwaltet das Zertifikatesystem) fordert Händler und Installateure auf, Kunden korrekt über Änderungen am Cheaper Home Batteries Program (Bundesförderung für Heimspeicher) zu informieren. Laut CER wurden in Australien über 675.000 Batterien installiert. Ab 1. Januar 2027 sinkt der STC-Faktor (Rabatt über Zertifikate) von 6,8 auf 5,7; ab April 2027 sind nur die ersten 25 kWh förderfähig und der Faktor sinkt vierteljährlich.</p><ul><li title="Beleg im Original: over 675,000 batteries installed across Australia">Installierte Heimbatterien im Cheaper Home Batteries Program, ganz Australien: über 675.000</li><li title="Beleg im Original: the STC factor will drop from the current 6.8 factor to 5.7">STC-Faktor ab 1. Januar 2027: Senkung von 6,8 auf 5,7</li><li title="Beleg im Original: applied at 30% for capacity between 14 and up to 28">März 2027 (vorbehaltlich Verordnung): STC-Faktor zu 30 % für Kapazität zwischen 14 und 28 kWh</li><li title="Beleg im Original: only the first 25 kWh of usable capacity will be eligible">Ab 1. April 2027: nur die ersten 25 kWh nutzbarer Kapazität förderfähig</li><li title="Beleg im Original: applied at 30% for capacity between 14 and 25 kWh">Ab 1. April 2027: STC-Faktor zu 30 % für Kapazität zwischen 14 und 25 kWh</li></ul></article><article><div class="k">● 2026-11-26 · Erneuerbare</div><h2><a href="https://cer.gov.au/news-and-media/media/2026/november/household-and-large-scale-renewable-energy-reach-record-levels" rel="noopener noreferrer" title="Household and large-scale renewable energy reach record levels">CER-Quartalsbericht: 2,1 GW Erneuerbare mit Investitionsentscheidung im 3. Quartal</a></h2><p>Laut Quarterly Carbon Market Report des CER erreichten im 3. Quartal 2026 in Australien 2,1 GW großer Erneuerbaren-Anlagen die FID (endgültige Investitionsentscheidung), davon 1,1 GW Wind; 2026 bisher 5,5 GW. Installiert wurden 890 MW Dach-Solar in rund 90.000 Anlagen. Laut CER waren die durchschnittlichen Großhandelspreise im NEM (Netz der Ostküste) im 3. Quartal so niedrig wie seit 2021 nicht.</p><ul><li title="Beleg im Original: 2.1 gigawatts (GW) of capacity reached final investment">Große Erneuerbaren-Anlagen mit FID im 3. Quartal 2026 (Australien): 2,1 GW</li><li title="Beleg im Original: 1.1 GW of capacity reaching FID">Davon Wind mit FID im 3. Quartal 2026: 1,1 GW</li><li title="Beleg im Original: taken the year-to-date total to a record 5.5 GW">Leistung mit FID im Jahr 2026 bis nach Ende des 3. Quartals: 5,5 GW</li><li title="Beleg im Original: 890 megawatts (MW) of rooftop solar was installed in Q3">Dach-Solar installiert im 3. Quartal 2026: 890 MW (rund 90.000 Anlagen)</li><li title="Beleg im Original: over 10 gigawatt hours (GWh) of battery capacity">Im Cheaper Home Batteries Program (Bundesförderung für Heimspeicher) bis Ende des 3. Quartals 2026 genehmigte Speicherkapazität: über 10 GWh</li></ul></article><article><div class="k">2026-09-02 · Speicher</div><h2><a href="https://arena.gov.au/news/100-community-batteries-delivered-as-arena-funds-next-generation-of-projects/" rel="noopener noreferrer" title="100 community batteries delivered as ARENA funds next generation of projects">ARENA: 100. Gemeinschaftsbatterie installiert, 23,2 Mio. AUD für drei neue Projekte</a></h2><p>Die Förderagentur ARENA meldet die 100. installierte Gemeinschaftsbatterie (Speicher auf Nachbarschaftsebene für Dach-Solarstrom) im Community Batteries Funding Initiative. In Runde 2 fördert sie drei weitere Projekte mit zusammen 23,2 Mio. AUD, darunter 14 Batterien in South Australia und New South Wales sowie 21 im Raum Sydney, Central Coast und Hunter. Das Programm ist Teil einer 200-Mio.-AUD-Maßnahme des Bundes.</p><ul><li title="Beleg im Original: installation of the 100th community battery">Installierte Gemeinschaftsbatterien im ARENA-Programm (Stand 2. September 2026): 100</li><li title="Beleg im Original: a further $23.2 million in funding for three new projects">Neue Förderung in Runde 2 für drei Projekte: 23,2 Mio. AUD</li><li title="Beleg im Original: $10.29 million to deploy 14 community batteries">YES Group: 10,29 Mio. AUD für 14 Gemeinschaftsbatterien in South Australia und New South Wales</li><li title="Beleg im Original: $8 million to deploy 21 community batteries">Ausgrid: 8 Mio. AUD für 21 Gemeinschaftsbatterien (Sydney, Central Coast, Hunter)</li><li title="Beleg im Original: $171 million was allocated to ARENA">Anteil von ARENA an der 200-Mio.-AUD-Bundesmaßnahme Community Batteries for Household Solar: 171 Mio. AUD</li></ul></article><article><div class="k">● 2026-08-28 · Erneuerbare</div><h2><a href="https://cer.gov.au/news-and-media/media/2026/august/record-solar-and-battery-growth-shows-clean-energy-transition-accelerating" rel="noopener noreferrer" title="Record solar and battery growth shows clean energy transition accelerating">CER: 1 GW Dach-Solar und 1,8 GW Solar-FIDs im 2. Quartal 2026</a></h2><p>Laut Quarterly Carbon Market Report des Clean Energy Regulator (CER) wurden in Australien im 2. Quartal 2026 (April bis Juni) 1 GW Dach-Solar installiert, nach CER-Angaben ein Quartalsrekord. Für 1,8 GW Großsolar fiel die FID (endgültige Investitionsentscheidung). Laut CER trug die Batterienachfrage vor den Änderungen zum 1. Mai dazu bei; das Small-scale Renewable Energy Scheme soll voraussichtlich ab Oktober Anlagen bis 1 MW umfassen.</p><ul><li title="Beleg im Original: 1 gigawatt (GW) of rooftop solar was installed">Dach-Solar installiert im 2. Quartal 2026 (Australien): 1 GW</li><li title="Beleg im Original: previous quarterly record of 942 megawatts (MW)">Bisheriger Quartalsrekord Dach-Solar (4. Quartal 2023): 942 MW</li><li title="Beleg im Original: 1.8 GW reaching final investment decision">Großsolar mit FID (endgültige Investitionsentscheidung) im 2. Quartal 2026: 1,8 GW</li><li title="Beleg im Original: more than 500,000 battery applications">Batterie-Anträge seit Programmstart (Cheaper Home Batteries Program): mehr als 500.000</li><li title="Beleg im Original: systems up to 1 MW">Small-scale Renewable Energy Scheme künftig für Anlagen bis 1 MW (voraussichtlich ab Oktober)</li></ul></article>
 <details><summary>Weniger wichtig (8) – von Claude als „gering“ eingestuft</summary><ul><li>2026-12-16 <a href="https://arena.gov.au/news/1-billion-to-kickstart-cleaner-fuels-made-in-australia/" rel="noopener noreferrer">ARENA startet Cleaner Fuels Program mit 1,05 Mrd. AUD für emissionsarme Kraftstoffe</a> <span class="k">– Förderprogramm für flüssige Kraftstoffe (Flugzeuge, Lkw) ohne direkten Bezug zur Stromversorgung.</span></li><li>2026-11-04 <a href="https://arena.gov.au/news/melbourne-battery-innovation-moves-towards-local-manufacturing-with-arena-support/" rel="noopener noreferrer">ARENA fördert Fertigungslinie für tragbare Festkörper-Batterie in Melbourne</a> <span class="k">– Förderung eines einzelnen Fertigungsprojekts ohne landesweite Zahlen zur Stromversorgung.</span></li><li>2026-10-15 <a href="https://arena.gov.au/news/arena-seeks-local-and-global-solar-innovators-for-250-million-solar-manufacturing-round/" rel="noopener noreferrer">ARENA startet dritte Förderrunde von Solar Sunshot mit bis zu 250 Mio. AUD</a> <span class="k">– Förderung von Fertigung und Industrieprojekten ohne neue landesweite Zahlen zu Zubau oder Erzeugung.</span></li><li>2026-10-13 <a href="https://arena.gov.au/news/australian-made-solar-robots-move-towards-commercial-scale-with-32-3-million-in-arena-funding/" rel="noopener noreferrer">ARENA fördert Fertigung von Solarbau-Robotern mit bis zu 31,1 Mio. AUD</a> <span class="k">– Förderung von Industrie- und Fertigungsprojekten ohne neue landesweite Zahlen zur Stromversorgung.</span></li><li>2026-09-23 <a href="https://arena.gov.au/news/arena-backs-lightspeed-project-to-accelerate-innovation-in-large-scale-solar/" rel="noopener noreferrer">ARENA fördert Lightspeed-Projekt zur Kostensenkung bei großen Solaranlagen mit 25 Mio. AUD</a> <span class="k">– Förderung eines einzelnen Innovationsprojekts ohne neue landesweite Zahlen zu Zubau oder Erzeugung.</span></li><li>2026-09-17 <a href="https://arena.gov.au/news/arena-backs-1000-home-electrification-trial-in-canberra/" rel="noopener noreferrer">ARENA fördert Elektrifizierungsversuch mit 1.000 Haushalten in Canberra</a> <span class="k">– Förderung eines einzelnen regionalen Pilotprojekts ohne landesweite Zahlen zur Stromversorgung.</span></li><li>2026-08-31 <a href="https://arena.gov.au/news/arena-invests-105-6-million-in-next-wave-of-solar-innovation/" rel="noopener noreferrer">ARENA fördert 20 Forschungsprojekte zu kostengünstiger Photovoltaik mit 105,6 Mio. AUD</a> <span class="k">– Förderung von Forschungs- und Entwicklungsprojekten ohne neue landesweite Zahlen zu Zubau, Leistung oder Erzeugung.</span></li><li>2026-07-30 <a href="https://arena.gov.au/news/australia-moves-closer-to-ultra-low-cost-solar-future/" rel="noopener noreferrer">ARENA: Aktualisiertes Weißbuch zu sehr kostengünstiger Solarenergie veröffentlicht</a> <span class="k">– Bericht der Förderagentur ohne neue landesweite Zahlen zu Zubau, Leistung oder Kosten.</span></li></ul></details>
 <p class="k">Außerdem per Titelregel aussortiert: 18 Meldungen (Förderprojekt ohne Bezug zur Stromversorgung (Wasserstoff, Verkehr, Industrie, Start-ups) 9, Aufsicht über einzelne Solarhändler und -installateure 5, Personalien, Gremien 3, Emissionszertifikate und Landnutzung ohne Strombezug 1).</p>
-<p class="k"><a href="impressum.html">Impressum und Datenschutz</a></p>
-</main></body></html>
+</main>
+<footer class="fuss"><div><a href="impressum.html">Impressum und Datenschutz</a></div></footer>
+</body></html>

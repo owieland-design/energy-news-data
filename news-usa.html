@@ -1,26 +1,290 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GOkGnGb33o8dyzL0qIxNquQLX/94DKsUeHacbo+kphk='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer"><title>Energy-NEWS&amp;DATA · USA: alle Meldungen</title><style>
-:root { color-scheme: light dark; --text:#191919; --text2:#666; --flaeche:#fff; --seite:#f9f9f9; --rand:rgba(11,11,11,.1); }
-@media (prefers-color-scheme: dark) { :root { --text:#efefef; --text2:#9c9c9c; --flaeche:#191919; --seite:#0b0b0b; --rand:rgba(255,255,255,.1); } }
-body { margin:0; background:var(--seite); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-main { max-width:820px; margin:0 auto; padding:24px 16px 48px; }
+  /* Gemeinsam für alle Seiten: Farben für Tag und Nacht, Kopf mit Landschaft, Menü, Fußzeile.
+     Eingesetzt von gestaltung.py. Ohne gemerkte Wahl gilt überall der Tag. */
+  :root {
+    color-scheme: light;
+    --flaeche: #fffdf8; --seite: #fbf1e1; --sand: #f6dcb0;
+    --text: #15223b; --text2: #58627a;
+    --raster: #ece1cf; --achse: #c9bda8; --rand: rgba(21,34,59,0.14);
+    /* Kategoriefarben: Standardpalette, Plätze 1–5 in fester Reihenfolge */
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+    --neutral: #8a8a8a; --gut: #1a7f37; --schlecht: #cf222e;
+    --leiste: #15223b; --kopf-text: #15223b; --kopf-grund: linear-gradient(#74bdd8, #f6e2bd 62%, #d9a463);
+    --breite: 1420px; --rand-innen: 16px;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --flaeche: #17233f; --seite: #0f182e; --sand: #26345a;
+    --text: #f0f3fa; --text2: #a9b4ca;
+    --raster: #2c3a5b; --achse: #4b5b7f; --rand: rgba(255,255,255,0.12);
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
+    --neutral: #929bab; --gut: #4cc764; --schlecht: #ff7b72;
+    --leiste: #0a1122; --kopf-text: #ffffff; --kopf-grund: linear-gradient(#18224e, #a45c6c 62%, #4a3a52);
+  }
+  @media (min-width: 1700px) { :root { --breite: 1880px; --rand-innen: 24px; } }
+  @view-transition { navigation: auto; }   /* weicher Übergang zwischen den Seiten, ohne Skript */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--seite); color: var(--text); overflow-x: clip;
+         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .kopf { position: relative; overflow: hidden; background: var(--kopf-grund); color: var(--kopf-text); view-transition-name: szene; }
+  .kopf canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kopf-innen { position: relative; max-width: var(--breite); margin: 0 auto; padding: 14px var(--rand-innen) 0; }
+  .kopf-seite { min-height: 270px; }
+  .kopf-seite .kopf-innen { padding-bottom: 76px; }   /* Platz für das Solarfeld unter dem Text */
+  .kopfleiste { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; margin-bottom: 12px; }
+  .marke { font-size: 18px; font-weight: 700; color: inherit; text-decoration: none; }
+  .laender { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .laender a { color: inherit; font-size: 15px; font-weight: 600; padding: 9px 0 7px; text-decoration: none; border-bottom: 2px solid transparent; }
+  .laender a:hover { border-bottom-color: currentColor; }
+  .laender a[aria-current="page"] { border-bottom-color: currentColor; }
+  .kopf a:focus-visible, .modus-knopf:focus-visible { outline: 3px solid #ffd24d; outline-offset: 2px; }
+  .modus-knopf { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+                 color: inherit; background: none; border: 1px solid currentColor; border-radius: 4px; cursor: pointer; }
+  .kopf h1 { margin: 0; font-size: clamp(30px, 4.6vw, 52px); line-height: 1.05; font-weight: 700; max-width: 17em; text-wrap: balance; color: inherit; }
+  .kopf .unterzeile { margin: 8px 0 0; max-width: 40em; font-size: 16px; line-height: 1.45; color: inherit; }
+  .kopf .aktualisiert { margin: 4px 0 0; font-size: 13px; color: inherit; }
+  .fuss { background: var(--leiste); color: #ffffff; font-size: 14px; margin: 0; }
+  .fuss div { max-width: var(--breite); margin: 0 auto; padding: 20px var(--rand-innen); }
+  .fuss a { color: #ffffff; }
+  @media (max-width: 760px) {
+    .kopfleiste { grid-template-columns: minmax(0, 1fr) auto; }
+    .kopfleiste .laender { grid-column: 1 / -1; grid-row: 2; }
+    .kopf-seite .kopf-innen { padding-bottom: 128px; }   /* und für die Berge */
+    .laender { gap: 0 14px; }
+    .kopf .unterzeile { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
+main { max-width:var(--breite); margin:0 auto; padding:20px var(--rand-innen) 48px; }
+main > * { max-width:820px; }
 a { color:var(--text); } .k { color:var(--text2); font-size:13px; } .zh { color:var(--text2); font-size:12.5px; }
-article { background:var(--flaeche); border:1px solid var(--rand); border-radius:8px; padding:12px 16px; margin:10px 0; }
-h2 { font-size:16px; margin:2px 0 6px; } ul { margin:4px 0; padding-left:18px; } .bezug { font-weight:600; font-size:13px; }
+article { background:var(--flaeche); border:1px solid var(--rand); border-radius:6px; padding:12px 16px; margin:10px 0; }
+h2 { font-size:17px; margin:2px 0 6px; } ul { margin:4px 0; padding-left:18px; } .bezug { font-weight:600; font-size:13px; }
 details { margin:16px 0; } summary { cursor:pointer; font-weight:600; } li { margin:2px 0; }
 </style></head>
-<body><main>
-<p><a href="usa.html">← Zur Übersicht</a></p>
-<h1>Energy-NEWS&amp;DATA · USA: Meldungen</h1>
-<p class="k">Kurzanalysen der Energiestatistikbehörde EIA („Today in Energy“) und Pressemitteilungen des
+<body>
+<header class="kopf kopf-seite"><canvas id="kopfszene" aria-hidden="true"></canvas><div class="kopf-innen"><div class="kopfleiste"><span class="marke">Energy-NEWS&amp;DATA</span><nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="index.html">Start</a><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html">EU</a><a href="australien.html">Australien</a><a href="vergleich.html">Vergleich</a><a href="berichte.html">Berichte</a></nav><button type="button" id="modus" class="modus-knopf" aria-label="Tag/Nacht umschalten"></button></div><h1>USA: Meldungen</h1><p class="unterzeile" id="oben">Kurzanalysen der Energiestatistikbehörde EIA („Today in Energy“) und Pressemitteilungen des
 Energieministeriums (DOE), maschinell auf Deutsch zusammengefasst (Claude). Mitteilungen des DOE sind
 politische Mitteilungen der Regierung. Jede Kennzahl ist gegen den englischen Originaltext geprüft
-(Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.
-Erstellt am 2026-12-24.</p>
+(Beleg beim Darüberfahren); maßgeblich ist das Original. ● = wichtig.</p><p class="aktualisiert">Aktualisiert <time datetime="2026-12-25T00:02">25.12.2026, 00:02 Uhr</time></p></div></header>
+<script>// Landschaft und Solarmodule für die Startseite und den Kopf aller Seiten: vollständig berechnet, keine Bilddateien.
+// szene(canvas, o) → { bauen, boden, modul, ecken, flaeche, klemme, g, slots(), masse() }
+// o: horizont(w, h), tiefe(w, h, H) = Abstand Horizont bis vorderste Reihe, berge(w, h) = Höhe, sonne(w, h) = Radius
+function szene(c, o) {
+const g = c.getContext('2d'), SONNE = .8;
+const ebene = () => { const e = document.createElement('canvas'); return [e, e.getContext('2d')]; };
+const [boden, b] = ebene();   // Landschaft mit leeren Gestellen
+let w, h, dpr, horizont, nacht = false, slots = [];
+
+// ---------- Rauschen und Farben ----------
+const zufall = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+function rauschen(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
+  const o = zufall(i, j), r = zufall(i, j + 1);
+  return (o + (zufall(i + 1, j) - o) * p) * (1 - q) + (r + (zufall(i + 1, j + 1) - r) * p) * q;
+}
+function grate(x, y) { // Summe gefalteter Rauschschichten: scharfe Grate, glatte Täler
+  let s = 0, a = .55, k = 1;
+  for (let o = 0; o < 5; o++) { const n = 1 - Math.abs(2 * rauschen(x, y) - 1); s += n * n * a * k; k = Math.min(1, n * 1.5); a *= .5; x = x * 2.03 + 17; y = y * 2.03 + 5; }
+  return s;
+}
+const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+const NACHT = [.5, .5, .74];   // Lichtfarbe der Nacht, mit jeder Farbe multipliziert
+const rgb = (p, a = 1) => { const f = nacht ? p.map((x, i) => x * NACHT[i]) : p; return `rgba(${f[0] | 0},${f[1] | 0},${f[2] | 0},${a})`; };
+const klemme = (x, u = 0, o = 1) => Math.min(o, Math.max(u, x));
+const DUNST = [246, 219, 184];
+
+// ---------- Berge: Höhenfeld, von vorn nach hinten gezeichnet, Licht von rechts ----------
+function berge() {
+  const B = 1400, H = 350, T = 320, [e, q] = ebene(); e.width = B; e.height = H;
+  const bild = q.createImageData(B, H), px = bild.data, feld = new Float32Array(B * T), oben = new Int16Array(B).fill(H);
+  const tiefe = t => 1 + 2.6 * t / T;
+  for (let t = 0; t < T; t++) {
+    const z = tiefe(t), rampe = klemme((z - 1) / .9) ** 1.3;
+    for (let x = 0; x < B; x++) {
+      const X = (x / B - .5) * z, links = .2 + .8 * klemme((x / B - .42) / .26) ** 1.5; // links flacher: dort steht der Text
+      feld[t * B + x] = Math.max(0, grate(X * 2.3 + 9.2, z * 1.9 + 3.1) - .2) * rampe * links;
+    }
+    for (let r = 0; r < 3; r++) for (let x = 1, i = t * B + 1; x < B - 1; x++, i++) feld[i] = (feld[i - 1] + 2 * feld[i] + feld[i + 1]) / 4; // Kanten glätten
+  }
+  for (let t = 0; t < T - 1; t++) {
+    const z = tiefe(t), fern = klemme((z - 1) / 2.6);
+    for (let x = 0; x < B; x++) {
+      const i = t * B + x, y0 = feld[i], y = Math.max(0, Math.round(H - 1 - y0 * 607 / z));
+      if (y >= oben[x]) continue;
+      const dx = (feld[t * B + Math.min(B - 1, x + 2)] - feld[t * B + Math.max(0, x - 2)]) * B / (4 * z), dz = (feld[i + B] - y0) * T / 2.6;
+      const licht = klemme(.46 - dx * .3 - dz * .07), steil = Math.hypot(dx, dz);
+      let f = mix([92, 70, 92], [226, 160, 118], licht);
+      const schnee = klemme((y0 - .4 + (rauschen(x * .077, t * .11) - .5) * .12) * 9) * klemme(1.5 - steil * .28);
+      f = mix(f, mix([148, 158, 192], [255, 246, 234], licht), schnee * .9);
+      for (let r = y; r < oben[x]; r++) {
+        const nebel = klemme(fern * .5 + .5 * (r / H) ** 5), k = (r * B + x) * 4, m = mix(f, DUNST, nebel);
+        px[k] = m[0]; px[k + 1] = m[1]; px[k + 2] = m[2]; px[k + 3] = 255;
+      }
+      oben[x] = y;
+    }
+  }
+  q.putImageData(bild, 0, 0); return e;
+}
+// ---------- Sand: Körnung und Windrippeln, perspektivisch gestaucht ----------
+function sand() {
+  const B = 700, H = 280, [e, q] = ebene(); e.width = B; e.height = H;
+  const bild = q.createImageData(B, H), px = bild.data;
+  for (let y = 0; y < H; y++) {
+    const z = H / (y + 6), nah = klemme(y / H * 2.2);
+    for (let x = 0; x < B; x++) {
+      const X = (x / B - .5) * z * 9, Z = z * 9;
+      const welle = rauschen(X * .55, Z * .5) - .5, rippel = Math.sin(Z * 9 + rauschen(X * 1.3, Z) * 9) * .5;
+      const hell = welle * .34 + rippel * .05 * nah + (zufall(x, y) - .5) * .05;
+      const f = mix(mix([244, 208, 160], [212, 152, 92], y / H), hell > 0 ? [255, 226, 176] : [150, 92, 66], Math.abs(hell) * 1.5), k = (y * B + x) * 4;
+      px[k] = f[0]; px[k + 1] = f[1]; px[k + 2] = f[2]; px[k + 3] = 255;
+    }
+  }
+  q.putImageData(bild, 0, 0); return e;
+}
+const BERGE = berge(), SAND = sand();   // einmal berechnen, danach nur skalieren
+
+function getoent(bild, farbe) { // Bild einfärben, Durchsichtigkeit behalten
+  const [e, q] = ebene(); e.width = bild.width; e.height = bild.height;
+  q.drawImage(bild, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = farbe; q.fillRect(0, 0, e.width, e.height);
+  q.globalCompositeOperation = 'destination-in'; q.drawImage(bild, 0, 0); return e;
+}
+function landschaft() {
+  const H = horizont, sx = w * SONNE, sy = H * .5, r = o.sonne(w, h);
+  let f = b.createLinearGradient(0, 0, 0, H);
+  (nacht ? ['#141d45', '#3a3872', '#a45c6c', '#e79a6a'] : ['#74bdd8', '#b5d9d6', '#f6e2bd', '#fbd3a0']).forEach((x, i) => f.addColorStop([0, .5, .8, 1][i], x));
+  b.fillStyle = f; b.fillRect(0, 0, w, h);
+  if (nacht) for (let i = 0; i < 90; i++) { const y = zufall(i, 21) ** 1.6 * H * .7; b.fillStyle = `rgba(255,255,255,${.75 * (1 - y / H) * zufall(i, 23)})`; b.fillRect(zufall(i, 22) * w, y, 1.6, 1.6); }
+  const schein = nacht ? .35 : 1;
+  f = b.createRadialGradient(sx, sy, r * .6, sx, sy, r * 7);
+  f.addColorStop(0, `rgba(255,244,205,${.95 * schein})`); f.addColorStop(.18, `rgba(255,232,176,${.5 * schein})`); f.addColorStop(1, 'rgba(255,224,170,0)');
+  b.fillStyle = f; b.fillRect(0, 0, w, H);
+  b.fillStyle = '#fffbea'; b.beginPath(); b.arc(sx, sy, r, 0, 7); b.fill();
+  for (let i = 0; i < 9; i++) { // Schleierwolken
+    const x = w * (.45 + .6 * zufall(i, 3)), y = H * (.12 + .5 * zufall(i, 8)), a = w * (.06 + .1 * zufall(i, 5));
+    b.save(); b.translate(x, y); b.scale(1, .035 + .03 * zufall(i, 9));
+    f = b.createRadialGradient(0, 0, 0, 0, 0, a); f.addColorStop(0, `rgba(255,250,238,${nacht ? .14 : .6})`); f.addColorStop(1, 'rgba(255,250,238,0)');
+    b.fillStyle = f; b.beginPath(); b.arc(0, 0, a, 0, 7); b.fill(); b.restore();
+  }
+  b.imageSmoothingQuality = 'high';
+  const breit = Math.max(w, 900), hoch = o.berge(w, h), [bg, sd] = nacht ? [getoent(BERGE, '#6f6fae'), getoent(SAND, '#6a6498')] : [BERGE, SAND];   // auf dem Handy Ausschnitt statt Stauchung
+  b.drawImage(bg, (w - breit) * .75, H - hoch + 1, breit, hoch);
+  b.drawImage(sd, (w - breit) / 2, H, breit, h - H);
+  const dunst = hoch * .37;
+  f = b.createLinearGradient(0, H - dunst * .3, 0, H + dunst * .7); // Dunst über dem Horizont
+  f.addColorStop(0, rgb(DUNST, 0)); f.addColorStop(.35, rgb(DUNST, .85)); f.addColorStop(1, rgb(DUNST, 0));
+  b.fillStyle = f; b.fillRect(0, H - dunst * .3, w, dunst);
+}
+
+// ---------- Module ----------
+const hill = (x, z) => Math.sin(x / w * 5 + z * .5) * o.tiefe(w, h, horizont) * .03 / Math.sqrt(z);
+const ecken = (o, dy) => [[o.x, o.y + dy], [o.x + o.a, o.y + o.p + dy], [o.X1, o.y + o.p + dy - o.t], [o.X0, o.y + dy - o.t]];
+function flaeche(q, e) { q.beginPath(); e.forEach((p, i) => i ? q.lineTo(p[0], p[1]) : q.moveTo(p[0], p[1])); q.closePath(); }
+function gestell(q, o) { // Schatten, Pfosten und Schienen
+  const s = o.s, y = o.y + s * .11, matt = 1 - o.d * .6;
+  q.fillStyle = `rgba(92,52,48,${.2 * matt})`;
+  flaeche(q, [[o.x - s * .1, y + s * .035], [o.x + o.a - s * .1, y + o.p + s * .035], [o.x + o.a, y + o.p - s * .06], [o.x, y - s * .06]]); q.fill();
+  q.strokeStyle = rgb(mix([112, 116, 128], DUNST, o.d * .7), .85); q.lineWidth = Math.max(.5, s * .018); q.beginPath();
+  for (const u of [.2, .8]) {
+    const x = o.x + o.a * u, xo = o.X0 + (o.X1 - o.X0) * u, yo = o.y + o.p * u;
+    q.moveTo(x, y + o.p * u); q.lineTo(x, yo); q.lineTo(xo, yo - o.t);
+  }
+  q.moveTo(o.x, o.y); q.lineTo(o.x + o.a, o.y + o.p); q.stroke();
+}
+function modul(q, o, dy) {
+  const s = o.s, e = ecken(o, dy), [A, B, C, D] = e;
+  const dunst = p => mix(p, [196, 196, 200], o.d * .45);
+  // Glas: unten tiefes Blau, oben spiegelt sich der Himmel, zur Sonne hin warmes Licht
+  const f = q.createLinearGradient(0, A[1], 0, D[1]);
+  f.addColorStop(0, rgb(dunst(mix([10, 22, 52], [58, 62, 92], o.g))));
+  f.addColorStop(.6, rgb(dunst(mix([24, 54, 108], [148, 132, 134], o.g))));
+  f.addColorStop(1, rgb(dunst(mix([74, 124, 180], [255, 226, 176], o.g))));
+  flaeche(q, e); q.fillStyle = f; q.fill();
+  if (s > 12) { // Zellraster, bei nahen Modulen fein, Mittelsteg betont
+    const n = s > 42 ? 10 : 5, m = s > 42 ? 6 : 3, P = (u, v) => [A[0] + (B[0] - A[0]) * u + ((D[0] - A[0]) * (1 - u) + (C[0] - B[0]) * u) * v, A[1] + (B[1] - A[1]) * u - o.t * v];
+    const linie = (p, r) => { q.moveTo(p[0], p[1]); q.lineTo(r[0], r[1]); };
+    q.beginPath(); for (let i = 1; i < n; i++) linie(P(i / n, 0), P(i / n, 1)); for (let i = 1; i < m; i++) linie(P(0, i / m), P(1, i / m));
+    q.strokeStyle = 'rgba(176,204,240,.3)'; q.lineWidth = Math.max(.35, s * .006); q.stroke();
+    if (s > 42) {
+      q.beginPath(); linie(P(.5, 0), P(.5, 1)); q.strokeStyle = 'rgba(205,224,248,.6)'; q.lineWidth = s * .012; q.stroke();
+      flaeche(q, [P(.12, 0), P(.3, 0), P(.52, 1), P(.34, 1)]); q.fillStyle = 'rgba(255,255,255,.07)'; q.fill(); // Glasreflex
+    }
+  }
+  flaeche(q, e); q.strokeStyle = rgb(dunst([206, 214, 224])); q.lineWidth = Math.max(.45, s * .016); q.stroke();
+  if (s > 20) { // sichtbare Rahmenkante vorn
+    flaeche(q, [A, B, [B[0], B[1] + s * .028], [A[0], A[1] + s * .028]]); q.fillStyle = rgb([141, 151, 166]); q.fill();
+  }
+}
+
+function bauen() {
+  dpr = Math.min(devicePixelRatio || 1, 2); w = c.clientWidth; h = c.clientHeight; horizont = o.horizont(w, h);
+  nacht = document.documentElement.dataset.theme === 'dark';
+  for (const [e, q] of [[c, g], [boden, b]]) { e.width = w * dpr; e.height = h * dpr; q.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  landschaft(); slots = [];
+  const H = horizont, tiefe = o.tiefe(w, h, H), cx = w * .5, reihen = [];
+  for (let z = 1; z < 11; z *= 1.2) {
+    const s = tiefe * .25 / z, tisch = 8 * s + s * .55, row = [];  // Tische zu 8 Modulen, dazwischen Wege zum Fluchtpunkt
+    for (let k = -Math.ceil(cx / tisch) - 1; k <= cx / tisch + 1; k++) for (let i = 0; i < 8; i++) {
+      const x = cx + k * tisch + s * .275 + i * s, a = s * .965, ho = hill(x, z), y = H + tiefe / z + ho - s * .11;
+      if (x > w || x + a < 0 || y - s * .5 > h) continue;
+      const oben = x => cx + (x - cx) * .95, nah = Math.exp(-(((x - w * SONNE) / (w * .17)) ** 2));
+      row.push({ x, y, a, s, t: s * .48, p: hill(x + a, z) - ho, X0: oben(x), X1: oben(x + a), d: klemme((z - 1) / 10), g: klemme(nah * .75 + zufall(k * 8 + i, z * 50 | 0) * .1) });
+    }
+    row.sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx)); slots.push(...row); reihen.unshift(row);
+  }
+  for (const row of reihen) for (const m of row) gestell(b, m);
+}
+return { bauen, boden, modul, ecken, flaeche, klemme, g, slots: () => slots, masse: () => ({ w, h, dpr }) };
+}
+// Kopf aller Seiten: Tag/Nacht-Schalter und Landschaft. Läuft direkt nach dem Kopf, damit das Bild beim
+// Seitenwechsel sofort da ist. Ohne gemerkte Wahl gilt der Tag; die Wahl liegt nur im Browser (localStorage).
+{
+const wurzel = document.documentElement, knopf = document.getElementById('modus');
+let gemerkt = null;
+try { gemerkt = localStorage.getItem('modus'); } catch (e) { /* z. B. gesperrt */ }
+if (gemerkt === 'light' || gemerkt === 'dark') wurzel.dataset.theme = gemerkt;
+const dunkel = () => wurzel.dataset.theme === 'dark';
+
+function beschrifte() { // Der Knopf zeigt, wohin er wechselt: nachts die Sonne, am Tag den Mond
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  for (const [k, v] of Object.entries({ width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
+  p.setAttribute('d', dunkel() ? 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'
+    : 'M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11z');
+  s.appendChild(p); knopf.replaceChildren(s);
+  const text = dunkel() ? 'Zur Tagansicht wechseln' : 'Zur Nachtansicht wechseln';
+  knopf.setAttribute('aria-label', text); knopf.title = text;
+}
+knopf.addEventListener('click', () => {
+  const neu = dunkel() ? 'light' : 'dark';
+  wurzel.dataset.theme = neu;
+  try { localStorage.setItem('modus', neu); } catch (e) { /* gilt dann nur bis zum Neuladen */ }
+  beschrifte(); document.dispatchEvent(new Event('modus'));
+});
+beschrifte();
+
+const c = document.getElementById('kopfszene');   // fehlt auf der Startseite: dort füllt sich das Feld (startseite.js)
+if (c) {
+  const S = szene(c, { horizont: (w, h) => h - 74, tiefe: () => 230, berge: w => w < 760 ? 74 : 170, sonne: w => w < 760 ? 20 : 30 });
+  let ow, oh;
+  const male = () => {
+    ow = c.clientWidth; oh = c.clientHeight; S.bauen();
+    S.g.drawImage(S.boden, 0, 0, ow, oh);
+    for (const m of S.slots().toReversed()) S.modul(S.g, m, 0);   // hinten zuerst
+  };
+  male();
+  const beobachter = new ResizeObserver(() => { if (c.clientWidth !== ow || c.clientHeight !== oh) male(); });
+  beobachter.observe(c); document.addEventListener('modus', male);
+}
+}
+</script>
+<main>
+<p><a href="usa.html">← Zur Übersicht USA</a></p>
 <article><div class="k">● 2026-12-23 · Netz &amp; Markt</div><h2><a href="https://www.energy.gov/articles/energy-department-implements-president-trumps-executive-order-protect-americas-electric" rel="noopener noreferrer" title="Energy Department Implements President Trump’s Executive Order to Protect America&#x27;s Electric Grid from Foreign Threats">DOE schlägt Regel zur Prüfung ausländischer Ausrüstung für das Stromnetz vor</a></h2><p>Das Energieministerium (DOE) hat einen Regelentwurf (Notice of Proposed Rulemaking) vorgelegt, mit dem Transaktionen über Netzausrüstung ausländischer Hersteller, die als Sicherheitsrisiko gelten, geprüft und unterbunden werden können. Er setzt eine Notstandsverordnung des Präsidenten zum Bulk-Power System (Verbundnetz) um. Bestehende Anlagen sind nicht betroffen; erfasst werden Transaktionen ab 26. August 2026, Stellungnahmen sind 60 Tage möglich.</p><ul><li title="Beleg im Original: transactions initiated after August 26, 2026">Erfasst werden Transaktionen, die nach dem 26. August 2026 eingeleitet wurden</li><li title="Beleg im Original: Comments will be accepted for 60 days after publication">Frist für Stellungnahmen: 60 Tage nach Veröffentlichung im Federal Register</li></ul></article><article><div class="k">2026-12-21 · Öl &amp; Gas</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68645" rel="noopener noreferrer" title="EU natural gas storage levels are the lowest since 2012">Gasspeicher in der EU so niedrig wie seit 2012 nicht mehr</a></h2><p>Nach Angaben der EIA sind die Erdgasspeicher der EU so niedrig wie zu dieser Jahreszeit seit 2012 nicht mehr; Ende Oktober waren sie zu rund 75 % gefüllt (2025: 81 %). Gründe sind gestörte LNG-Exporte aus Katar durch die Behinderung der Straße von Hormus, höherer Gasverbrauch für Strom im Sommer und weniger Bezugsquellen. Die LNG-Importe aus den USA stiegen im November auf 8,8 Mrd. Kubikfuß pro Tag.</p><ul><li title="Beleg im Original: about 75% full as of October 31 compared with 81%">Füllstand der EU-Gasspeicher am 31. Oktober 2026: rund 75 % (2025: 81 %)</li><li title="Beleg im Original: 8.8 billion cubic feet per day (Bcf/d), 61% more">LNG-Importe der EU aus den USA im November 2026: 8,8 Mrd. Kubikfuß pro Tag (61 % über dem Fünfjahresdurchschnitt)</li><li title="Beleg im Original: Over 10 Bcf/d of Qatari exports">Durch die Störung in der Straße von Hormus betroffene LNG-Exporte Katars: über 10 Mrd. Kubikfuß pro Tag</li><li title="Beleg im Original: falling to a low of 9.8 Bcf/d in July">LNG-Importe der EU: 16,1 Mrd. Kubikfuß pro Tag im März, Tiefstand 9,8 Mrd. Kubikfuß pro Tag im Juli 2026</li><li title="Beleg im Original: increased to 2.02 Bcf/d, up 6% from November 2025">LNG-Importe der EU aus Russland im November 2026: 2,02 Mrd. Kubikfuß pro Tag (+6 % zum Vorjahresmonat)</li></ul></article><article><div class="k">● 2026-12-19 · Kohle</div><h2><a href="https://www.energy.gov/articles/trump-administration-keeps-indiana-coal-electric-generating-units-operating-support-grid" rel="noopener noreferrer" title="Trump Administration Keeps Indiana Coal Electric Generating Units Operating to Support Grid Reliability">DOE hält zwei Kohlekraftwerke in Indiana per Notfallanordnung am Netz</a></h2><p>Energieminister Chris Wright hat Notfallanordnungen erlassen, nach denen NIPSCO, CenterPoint Energy und der Netzbetreiber MISO Blöcke der Kohlekraftwerke R.M. Schahfer (847 MW) und F.B. Culley (Block 1, knapp 104 MW) in Indiana betriebsbereit halten müssen. Die Blöcke sollten Ende 2025 stillgelegt werden. Die Anordnungen gelten vom 19. Dezember 2026 bis 18. März 2027; das DOE begründet sie mit der Versorgungssicherheit.</p><ul><li title="Beleg im Original: nameplate capacity of 847 megawatts (MW)">Kraftwerk Schahfer: zwei Kohleblöcke, 847 MW Nennleistung</li><li title="Beleg im Original: nameplate capacity of nearly 104 MW">Culley Block 1: knapp 104 MW Nennleistung</li><li title="Beleg im Original: more than 950 MW of coal-fired generation">Zusammen über 950 MW Kohleleistung bleiben verfügbar</li><li title="Beleg im Original: nearly 25 gigawatts of coal-fired electric generating">Nach Angaben des DOE seit Amtsantritt Trumps knapp 25 GW Kohle- und andere steuerbare Leistung vor Stilllegung bewahrt</li><li title="Beleg im Original: December 19, 2026, through March 18, 2027">Geltungsdauer der Anordnungen: 19.12.2026 bis 18.03.2027</li></ul></article><article><div class="k">● 2026-12-19 · Kohle</div><h2><a href="https://www.energy.gov/articles/trump-administration-keeps-colorado-coal-fired-electric-generating-unit-available-mitigate" rel="noopener noreferrer" title="Trump Administration Keeps Colorado Coal-Fired Electric Generating Unit Available to Mitigate Blackout Risks">DOE ordnet Weiterbetrieb von Kohleblock Craig 1 in Colorado an</a></h2><p>Energieminister Chris Wright hat per Notfallanordnung verfügt, dass Block 1 des Kohlekraftwerks Craig in Colorado (über 446 MW, Stilllegung ursprünglich Ende 2025 geplant) betriebsbereit bleibt; SPP soll ihn bei Bedarf wirtschaftlich einsetzen. Die Anordnung gilt vom 26.12.2026 bis 24.03.2027. Nach Angaben des DOE wurden seit Amtsantritt Trumps knapp 25 GW Kohle- und andere steuerbare Leistung vor der Stilllegung bewahrt.</p><ul><li title="Beleg im Original: nameplate capacity of more than 446 megawatts (MW)">Nennleistung Craig Block 1: mehr als 446 MW</li><li title="Beleg im Original: Craig Unit 1 generated 77,260 megawatt-hours (MWh)">Erzeugung Craig Block 1 Januar–September 2026: 77.260 MWh</li><li title="Beleg im Original: nearly 25 gigawatts of coal-fired electric generating">Nach DOE-Angaben vor Stilllegung bewahrte Kohle- und steuerbare Leistung seit Amtsantritt: knapp 25 GW</li></ul></article><article><div class="k">● 2026-12-19 · Kohle</div><h2><a href="https://www.energy.gov/articles/energy-department-keeps-minnesota-coal-plant-online-prevent-blackouts" rel="noopener noreferrer" title="Energy Department Keeps Minnesota Coal Plant Online to Prevent Blackouts">DOE-Notfallanordnung hält Kohleblock Sherco 1 in Minnesota verfügbar</a></h2><p>Energieminister Chris Wright verpflichtet Northern States Power-Minnesota und den Netzbetreiber MISO per Notfallanordnung, Block 1 des Kohlekraftwerks Sherco in Minnesota betriebsbereit zu halten; er sollte 2026 stillgelegt werden. Die Anordnung gilt vom 31.12.2026 bis 31.03.2027. Nach Angaben des DOE wurden seit Amtsantritt von Präsident Trump fast 25 GW Kohle- und andere steuerbare Leistung vor der Stilllegung bewahrt.</p><ul><li title="Beleg im Original: combined nameplate capacity of 1,703 megawatts (MW)">Nennleistung der zwei Kohleblöcke von Sherco: 1,7 GW (1.703 MW)</li><li title="Beleg im Original: nearly 25 gigawatts of coal-fired electric generating">Laut DOE vor Stilllegung bewahrte Kohle- und andere steuerbare Leistung seit Amtsantritt Trump: fast 25 GW</li><li title="Beleg im Original: in effect from December 31, 2026, through March 31, 2027">Geltungsdauer der Anordnung: 31.12.2026 bis 31.03.2027</li></ul></article><article><div class="k">● 2026-12-18 · Kernkraft</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68644" rel="noopener noreferrer" title="Operators plan to increase nuclear capacity by 1 gigawatt by 2034 from planned uprates">Leistungssteigerungen sollen US-Kernkraft bis 2034 um 1 GW erhöhen</a></h2><p>Laut EIA-860M (monatliche Kraftwerkserhebung der EIA) planen Betreiber bis 2034 rund 1.049 MW zusätzliche Kernkraftleistung durch Leistungssteigerungen (Uprates) bestehender Reaktoren. Etwa 60 % entfallen auf das PJM-Gebiet (Mittelatlantik), getrieben von Stromnachfrage durch Rechenzentren und Abnahmeverträgen mit Tech-Konzernen. Von 2008 bis 2025 kamen so schätzungsweise 2.740 MW hinzu.</p><ul><li title="Beleg im Original: add about 1,049 megawatts of nuclear capacity additions">Geplanter Kernkraft-Zubau durch Uprates bis 2034: 1.049 MW</li><li title="Beleg im Original: About 60% of planned nuclear uprates">Anteil PJM-Region an geplanten Uprates: rund 60 %</li><li title="Beleg im Original: the largest uprate in the region with 213 megawatts (MW)">Größtes Uprate in PJM: Perry (Ohio), +213 MW im Juli 2031 (+16 %)</li><li title="Beleg im Original: Columbia Generating Station of 162 MW in 2031">Columbia Generating Station (Nordwesten): +162 MW in 2031 (+14 %)</li><li title="Beleg im Original: added 2,740 MW of capacity from uprates">Zubau durch Uprates 2008–2025 (Schätzung EIA): 2.740 MW</li></ul></article><article><div class="k">2026-12-17 · Kernkraft</div><h2><a href="https://www.energy.gov/articles/energy-department-moves-strengthen-radiation-safety-standards" rel="noopener noreferrer" title="Energy Department Moves to Strengthen Radiation Safety Standards">DOE schlägt Abschaffung des ALARA-Prinzips im Strahlenschutz vor</a></h2><p>Das Energieministerium DOE hat am 17. Dezember 2026 einen Regelungsentwurf (Notice of Proposed Rulemaking) veröffentlicht, der das Prinzip „As Low as Reasonably Achievable“ (ALARA, Strahlenbelastung so gering wie vernünftigerweise erreichbar) aus allen DOE-Vorschriften streichen soll. Stattdessen sollen Dosisgrenzwerte und ein leistungsbasierter Ansatz gelten. Das DOE begründet dies mit unnötigen Kosten ohne Gesundheitsnutzen; der Entwurf passt zu einem ähnlichen Vorhaben der NRC (Atomaufsicht).</p><ul><li title="Beleg im Original: typical annual exposure of approximately 100 millirem">Typische jährliche Strahlenbelastung von DOE-Strahlenarbeitern laut DOE: rund 100 Millirem</li><li title="Beleg im Original: receive up to 700 mrem annually">Natürliche Hintergrundstrahlung in Denver laut DOE: bis zu 700 Millirem pro Jahr</li><li title="Beleg im Original: Comments will be accepted for 30 days">Frist für Stellungnahmen: 30 Tage nach Veröffentlichung im Federal Register (Bundesanzeiger)</li></ul></article><article><div class="k">● 2026-12-16 · Erneuerbare</div><h2><a href="https://www.energy.gov/articles/energy-department-announces-43-billion-loan-fervo-energy-worlds-largest-enhanced" rel="noopener noreferrer" title="Energy Department Announces $4.3 Billion Loan to Fervo Energy for the World’s Largest Enhanced Geothermal Project">DOE sagt Fervo Energy bis zu 4,3 Mrd. US-Dollar für Geothermieprojekt zu</a></h2><p>Das Office of Energy Dominance Financing (EDF, Kreditprogramm des DOE) hat Fervo Energy eine bedingte Kreditzusage über bis zu 4,3 Mrd. US-Dollar für die Erweiterung des Geothermieprojekts Cape in Utah gegeben. Finanziert werden zunächst rund 400 MW in zwei Phasen, weitere 600 MW sind möglich. Vor Auszahlung muss Fervo technische, rechtliche, Umwelt- und Finanzauflagen erfüllen; nach Angaben des DOE tragen Hyperscaler die Kosten des vertraglich abgenommenen Stroms.</p><ul><li title="Beleg im Original: conditional loan commitment of up to $4.3 billion">Bedingte Kreditzusage: bis zu 4,3 Mrd. US-Dollar</li><li title="Beleg im Original: approximately 400 MW of next-generation geothermal power">Vom EDF finanzierte Leistung in zwei Phasen: rund 400 MW</li><li title="Beleg im Original: with the potential for an additional 600 MW">Mögliche zusätzliche Leistung: 600 MW</li></ul></article><article><div class="k">● 2026-12-15 · Kohle</div><h2><a href="https://www.energy.gov/articles/energy-department-keeps-tennessee-coal-plant-online-prevent-blackouts" rel="noopener noreferrer" title="Energy Department Keeps Tennessee Coal Plant Online to Prevent Blackouts">DOE ordnet Weiterbetrieb des Kohlekraftwerks Cumberland in Tennessee an</a></h2><p>Energieminister Chris Wright hat per Notfallanordnung die Tennessee Valley Authority (TVA, bundeseigener Versorger) angewiesen, beide Kohleblöcke des Kraftwerks Cumberland bei Bedarf zu betreiben. Block 1 sollte Ende 2026, Block 2 Ende 2028 stillgelegt werden. Laut TVA fehlen ohne die Anordnung diesen Winter rund 1.000 MW zur angestrebten Reservemarge; die Anordnung gilt vom 15.12.2026 bis 14.03.2027.</p><ul><li title="Beleg im Original: combined nameplate capacity of 2,210 MW">Nennleistung der beiden Kohleblöcke Cumberland: 2,21 GW</li><li title="Beleg im Original: this winter by approximately 1,000 megawatts (MW)">Erwartete Lücke zur Reservemarge der TVA im Winter: rund 1.000 MW</li><li title="Beleg im Original: reducing available winter capacity by up to 1,055 MW">Durch Luftreinhaltegenehmigung bisher nicht verfügbare Winterleistung: bis zu 1.055 MW</li></ul></article><article><div class="k">● 2026-12-12 · Kohle</div><h2><a href="https://www.energy.gov/articles/energy-secretary-keeps-northwest-coal-electric-generating-unit-online" rel="noopener noreferrer" title="Energy Secretary Keeps Northwest Coal Electric Generating Unit Online">DOE-Notfallanordnung hält Kohleblock Centralia 2 in Washington verfügbar</a></h2><p>Energieminister Chris Wright hat per Notfallanordnung verfügt, dass Block 2 des Kohlekraftwerks Centralia (Washington, Betreiber TransAlta) mit bis zu 729,9 MW betriebsbereit bleibt; die Stilllegung war für Ende 2025 geplant. Die Anordnung gilt vom 12. Dezember 2026 bis 11. März 2027. Das DOE begründet dies mit der Netzzuverlässigkeit im Nordwesten (WECC) und verweist auf eine Wintereinschätzung der NERC.</p><ul><li title="Beleg im Original: can generate up to 729.9 megawatts (MW)">Leistung Centralia Block 2: bis zu 729,9 MW</li><li title="Beleg im Original: beginning on December 12, 2026, through March 11, 2027">Geltungsdauer der Anordnung: 12. Dezember 2026 bis 11. März 2027</li><li title="Beleg im Original: more than 17 gigawatts of coal-fired electric generating">Nach Angaben des DOE 2025 vor Stilllegung bewahrte Kohlekraftwerke: mehr als 17 GW</li><li title="Beleg im Original: expects to rely on 527 MW of imports during peak demand">Laut NERC erwartete Importe im Nordwesten zur Winter-Spitzenlast: 527 MW</li></ul></article><article><div class="k">2026-12-11 · Netz &amp; Markt</div><h2><a href="https://www.energy.gov/articles/fact-sheet-president-trumps-ratepayer-protection-pledge-lowering-electricity-costs" rel="noopener noreferrer" title="FACT SHEET: President Trump&#x27;s Ratepayer Protection Pledge Is Lowering Electricity Costs For Americans">DOE-Fact-Sheet: Strompreissenkungen von Versorgern nach „Ratepayer Protection Pledge“</a></h2><p>Nach Angaben des DOE wurde der „Ratepayer Protection Pledge“ (Selbstverpflichtung von Versorgern zum Schutz der Stromkunden) mit dem Gesetz BAAJA (Genehmigungsreform) gesetzlich verankert. Indiana Michigan Power plant Tarifsenkungen, einen dreijährigen Tarifstopp für Haushalte sowie zwei Gaskraftwerke und die Laufzeitverlängerung des Kernkraftwerks Cook. Weitere Versorger in Alabama, Georgia, Iowa und Michigan kündigten Tarifstopps an.</p><ul><li title="Beleg im Original: $59 million on their electricity bills in 2027">Erwartete Einsparung für Kunden von Indiana Michigan Power 2027: 59 Mio. US-Dollar (Angabe des DOE)</li><li title="Beleg im Original: nearly $12 billion in energy infrastructure investments">Geplante Investitionen in Energieinfrastruktur von Indiana Michigan Power: knapp 12 Mrd. US-Dollar</li><li title="Beleg im Original: two new natural gas power plants totaling 2.45 gigawatts">Zwei neue Gaskraftwerke in Indiana mit zusammen 2,45 GW</li><li title="Beleg im Original: the 2.36 GW Donald C. Cook Nuclear Plant">Geplante Lizenzverlängerung für das Kernkraftwerk Donald C. Cook: 2,36 GW</li><li title="Beleg im Original: $26.5 billion loan package">Kreditpaket des DOE für Georgia und Alabama: 26,5 Mrd. US-Dollar für bis zu 16,7 GW neue oder modernisierte Leistung</li></ul></article><article><div class="k">● 2026-12-09 · Netz &amp; Markt</div><h2><a href="https://www.energy.gov/articles/energy-department-announces-3-billion-loan-strengthen-grid-reliability-and-energy-security" rel="noopener noreferrer" title="Energy Department Announces $3 Billion Loan to Strengthen Grid Reliability and Energy Security in Hawaii">DOE sagt Hawaiian Electric bedingt bis zu 3 Mrd. US-Dollar Kredit zu</a></h2><p>Das Office of Energy Dominance Financing (EDF, Finanzierungsstelle des DOE) hat Hawaiian Electric eine bedingte Kreditzusage über bis zu 3 Mrd. US-Dollar gegeben. Finanziert werden sollen die Erneuerung des Kraftwerks Waiau auf Oʻahu mit brennstoffflexiblen Gasturbinen (bis 253 MW) und ein Batteriespeicher auf Maui (bis 40 MW). Nach Angaben des DOE sollen Kunden über die Laufzeit 2,25 Mrd. US-Dollar sparen; vor Auszahlung sind Auflagen zu erfüllen.</p><ul><li title="Beleg im Original: conditional loan commitment of up to $3 billion">Bedingte Kreditzusage: bis zu 3 Mrd. US-Dollar</li><li title="Beleg im Original: up to 253 megawatts (MW) of firm generation capacity">Kraftwerk Waiau (Oʻahu), neue Gasturbinen: bis zu 253 MW</li><li title="Beleg im Original: add up to 40 MW of new battery storage">Batteriespeicher Waena (Maui): bis zu 40 MW</li><li title="Beleg im Original: estimated $2.25 billion in electricity cost savings">Kosteneinsparung laut DOE über die Kreditlaufzeit: 2,25 Mrd. US-Dollar (Schätzung)</li></ul></article><article><div class="k">2026-12-07 · Öl &amp; Gas</div><h2><a href="https://www.energy.gov/articles/energy-department-releases-national-petroleum-council-recommendations-improve-natural-gas" rel="noopener noreferrer" title="Energy Department Releases National Petroleum Council Recommendations to Improve Natural Gas Storage and Produced Water Management">DOE veröffentlicht NPC-Studien zu Erdgasspeichern und Lagerstättenwasser</a></h2><p>Das DOE hat zwei Studien des National Petroleum Council (NPC, Beratungsgremium des Energieministers aus Öl- und Gasindustrie, Wissenschaft u. a.) veröffentlicht. Die Studie zu Erdgasspeichern empfiehlt bessere regionale Bedarfsanalysen, Marktanreize für Speicherinvestitionen und gesicherte Brennstoffversorgung von Gaskraftwerken sowie schnellere Genehmigungen. Die zweite Studie behandelt Lagerstättenwasser aus der Öl- und Gasförderung, vor allem im Permian Basin.</p><ul><li title="Beleg im Original: make up 70 percent of U.S. primary energy needs">Anteil von Öl und Erdgas am US-Primärenergiebedarf: 70 % (Angabe des Energieministers)</li></ul></article><article><div class="k">● 2026-12-03 · Strom</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68564" rel="noopener noreferrer" title="Natural gas generation set summer record as renewables gained market share">Sommer 2026: Rekord bei Gasverstromung, Erneuerbare gewinnen Marktanteile</a></h2><p>Die Stromerzeugung erreichte im Sommer 2026 (Juni–September) laut EIA einen Rekord, auch wegen Rekordhitze. Gaskraftwerke erzeugten 722 TWh (+4 %), Erneuerbare 380 TWh (+13 %). Ihr Anteil stieg von 21 % auf 23 %, getragen von Wind (+15 %) und Solar. Für Sommer 2027 erwartet die EIA 10 % mehr Strom aus Erneuerbaren und 1 % weniger aus Gas.</p><ul><li title="Beleg im Original: rose to a record 722 billion kilowatthours (BkWh)">Gasverstromung Juni–September 2026: 722 TWh (+4 %, Rekord)</li><li title="Beleg im Original: Renewable generation rose 13% to 380 BkWh">Erzeugung aus Erneuerbaren Juni–September 2026: 380 TWh (+13 %)</li><li title="Beleg im Original: renewables’ share rose from 21% to 23%">Anteil der Erneuerbaren (an Gas, Erneuerbaren, Kohle, Kernkraft) Sommer 2025 → 2026: 21 % → 23 %</li><li title="Beleg im Original: had reached 167 gigawatts, up 19% from a year earlier">Solarleistung (Großanlagen) August 2026: 167 GW (+19 % zum Vorjahr)</li><li title="Beleg im Original: renewable generation will increase 10% in summer 2027">Prognose der EIA: Erzeugung aus Erneuerbaren Sommer 2027 +10 %</li></ul></article><article><div class="k">2026-11-27 · Strom</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68525" rel="noopener noreferrer" title="Global electricity generation more than doubled from 2000 to 2025">EIA: Weltweite Stromerzeugung 2025 mehr als doppelt so hoch wie 2000</a></h2><p>Nach Daten der EIA erzeugte die Welt 2025 rund 31.800 TWh Strom, mehr als doppelt so viel wie 2000 (15.100 TWh). Erneuerbare überholten 2025 mit 34 % Anteil die Kohle (33 %) als größte Quelle. Die USA erzeugten 4.500 TWh, davon 40 % aus Erdgas, 26 % aus Erneuerbaren und 17 % aus Kernkraft; von 2020 bis 2025 wuchs die Erzeugung um durchschnittlich 2 % pro Jahr, vor allem durch Nachfrage im Gewerbe einschließlich Rechenzentren.</p><ul><li title="Beleg im Original: The world generated 31.8 trillion kilowatthours (kWh)">Weltweite Stromerzeugung 2025: 31.800 TWh (2000: 15.100 TWh)</li><li title="Beleg im Original: increased to 34% in 2025">Anteil Erneuerbarer an der weltweiten Erzeugung 2025: 34 % (2000: 19 %)</li><li title="Beleg im Original: producing 4.5 trillion kWh">Stromerzeugung USA 2025: 4.500 TWh (inkl. kleiner Solaranlagen)</li><li title="Beleg im Original: natural gas accounted for 40% of electricity">Anteil Erdgas an der US-Stromerzeugung 2025: 40 % (Erneuerbare 26 %, Kernkraft 17 %)</li><li title="Beleg im Original: to 10.7 trillion kWh in 2025">Stromerzeugung China 2025: 10.700 TWh (vorläufige Schätzung der EIA)</li></ul></article><article><div class="k">2026-11-25 · Strom</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68524" rel="noopener noreferrer" title="Almost 60% of primary energy used for electricity is lost to conversion and transmission">USA: Fast 60 % der Primärenergie für Strom gehen verloren</a></h2><p>Laut EIA wurden 2025 in den USA 34 Billiarden Btu (quads) Primärenergie eingesetzt, um 14 quads Strom an Endkunden zu liefern; fast 60 % gingen verloren. Rund 95 % der Verluste entstehen bei der Umwandlung, vor allem als Abwärme in Kohle- und Gaskraftwerken, der Rest im Netz. Neuere Gas-GuD-Anlagen haben den Wirkungsgrad fossiler Kraftwerke erhöht.</p><ul><li title="Beleg im Original: consumed 34 quadrillion British thermal units (quads)">Primärenergieeinsatz für Strom 2025: 34 Billiarden Btu (quads)</li><li title="Beleg im Original: deliver 14 quads of electricity sales">An Endkunden gelieferter Strom 2025: 14 quads</li><li title="Beleg im Original: with nearly 60% lost">Verlustanteil 2025: fast 60 % der eingesetzten Primärenergie</li><li title="Beleg im Original: compared with 18 quads lost to conversion">Umwandlungsverluste 2025: 18 quads (Netzverluste unter 1 quad)</li><li title="Beleg im Original: 10,077 British thermal units per kilowatthour">Durchschnittlicher Energieeinsatz in Kohlekraftwerken: rund 10.077 Btu je kWh (Strom enthält 3.412 Btu/kWh)</li></ul></article><article><div class="k">2026-11-23 · Öl &amp; Gas</div><h2><a href="https://www.energy.gov/articles/fact-sheet-energy-department-strengthening-transatlantic-energy-security" rel="noopener noreferrer" title="FACT SHEET: The Energy Department is Strengthening Transatlantic Energy Security">DOE meldet LNG- und Kernkraftvereinbarungen auf Energieforum P-TEC in Warschau</a></h2><p>Auf dem Forum P-TEC (Partnership for Transatlantic Energy Cooperation) vom 17. bis 19. November 2026 in Warschau wurden laut DOE mehrere Absichtserklärungen zu LNG-Lieferungen nach Mittel- und Osteuropa sowie zur Kernkraft in Polen unterzeichnet, u. a. zu Ausrüstung für Polens erstes AP1000-Kraftwerk und zu BWRX-300-Kleinreaktoren. Nach Angaben des DOE stiegen die US-Energieexporte in die EU in den ersten neun Monaten 2026 um knapp 38 %.</p><ul><li title="Beleg im Original: increased nearly 38% to approximately $82 billion">US-Energieexporte in die EU Januar–September 2026: rund 82 Mrd. US-Dollar (+knapp 38 %)</li><li title="Beleg im Original: including nearly $21 billion in LNG exports">Davon LNG-Exporte Januar–September 2026: knapp 21 Mrd. US-Dollar</li><li title="Beleg im Original: valued at approximately $2.24 billion">Absichtserklärung Westinghouse–PEJ: Ausrüstung mit langer Lieferzeit für Polens erstes AP1000-Kraftwerk, rund 2,24 Mrd. US-Dollar</li></ul></article><article><div class="k">2026-11-18 · Öl &amp; Gas</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68484" rel="noopener noreferrer" title="U.S. natural gas inventories end injection season above normal levels">US-Erdgasspeicher zum Ende der Einspeichersaison über dem Normalniveau</a></h2><p>Die Arbeitsgasvorräte in den Lower 48 lagen zum Ende der Einspeichersaison (1. April–31. Oktober) bei 3.810 Mrd. Kubikfuß, fast 2 % über dem Fünfjahresmittel 2021–2025. Grund war vor allem der hohe Anfangsbestand; ein warmer Sommer erhöhte die Gasnachfrage der Stromerzeugung. Die EIA erwartet für die Heizsaison 2026–2027 Entnahmen von 1.900 Mrd. Kubikfuß.</p><ul><li title="Beleg im Original: 3,810 billion cubic feet (Bcf)">Arbeitsgas im Speicher (Lower 48) Ende Einspeichersaison 2026: 3.810 Mrd. Kubikfuß (fast 2 % über Fünfjahresmittel)</li><li title="Beleg im Original: 3% (63 Bcf) above the five-year average at 1,878 Bcf">Speicherstand zu Beginn der Saison 2026: 1.878 Mrd. Kubikfuß (3 % bzw. 63 Mrd. Kubikfuß über Fünfjahresmittel)</li><li title="Beleg im Original: peaking at 198 Bcf (7%)">Höchster Überschuss gegenüber Fünfjahresmittel (Woche bis 7. August 2026): 198 Mrd. Kubikfuß (7 %)</li><li title="Beleg im Original: will total 1,900 Bcf">Prognose der EIA: Entnahmen in der Heizsaison 2026–2027 (1. November–31. März): 1.900 Mrd. Kubikfuß</li><li title="Beleg im Original: inventories will be 4% above the five-year (2022–2026) average">Prognose der EIA: Speicherstand Ende März 2027 4 % über Fünfjahresmittel (2022–2026)</li></ul></article><article><div class="k">2026-11-13 · Erneuerbare</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68445" rel="noopener noreferrer" title="Hydropower generation in the Southwest fell to record lows this summer">Wasserkraft im Südwesten der USA im Sommer 2026 auf Rekordtief</a></h2><p>Wegen anhaltender Dürre im Colorado-Becken lag die Wasserkraft-Erzeugung im Südwesten (Arizona, New Mexico, Teile von Nevada und Kalifornien) von April bis August 2026 laut EIA 19 % unter dem Vorjahr. Lake Powell stand Ende September knapp über dem Mindestpegel für die Stromerzeugung. Die EIA erwartet für 2026 6,13 TWh, rund 4 % des regionalen Strommixes.</p><ul><li title="Beleg im Original: was 19% lower than during the same period last year">Wasserkraft Südwesten April–August 2026: −19 % gegenüber Vorjahreszeitraum</li><li title="Beleg im Original: 28% lower than the 10-year average">Wasserkraft Südwesten April–August 2026: −28 % gegenüber 10-Jahres-Durchschnitt</li><li title="Beleg im Original: 6.13 billion kilowatthours (BkWh) in 2026">Prognose der EIA Wasserkraft Südwesten 2026: 6,13 TWh (−9 % zum Vorjahr)</li><li title="Beleg im Original: this elevation reached 3,518 feet">Pegel Lake Powell Ende September 2026: 3.518 Fuß (Mindestpegel für Stromerzeugung 3.490 Fuß)</li><li title="Beleg im Original: about 4% of the region&#x27;s generation mix in 2026">Anteil Wasserkraft am Strommix Südwesten 2026 (Prognose): etwa 4 % (Höchstwert 8 % in 2011)</li></ul></article><article><div class="k">● 2026-10-30 · Speicher</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68384" rel="noopener noreferrer" title="The share of solar generation with co-located battery storage is increasing">Mehr neue Solaranlagen in den USA mit Batteriespeicher am Standort</a></h2><p>Laut EIA sind bis September 2026 über 16 % der in diesem Jahr neu installierten großen Solarleistung mit Batteriespeichern am selben Standort kombiniert, 2017 waren es 2 %. Für das Gesamtjahr erwartet die EIA nach den gemeldeten Plänen 19 %, für 2027 und 2028 über 30 %. Den höchsten Anteil haben Kalifornien, Arizona, New Mexico und Nevada mit mehr als dem Doppelten des Landesdurchschnitts.</p><ul><li title="Beleg im Original: over 16% of new utility-scale solar capacity added">Neue große Solarleistung 2026 (bis September) mit Batteriespeicher am Standort: über 16 % (2017: 2 %)</li><li title="Beleg im Original: could increase to 19% this year">Erwarteter Anteil im Gesamtjahr 2026 laut gemeldeten Plänen: 19 %</li><li title="Beleg im Original: more than 30% in plans submitted for 2027 and 2028">Anteil in den gemeldeten Plänen für 2027 und 2028: über 30 %</li><li title="Beleg im Original: 13% of the total U.S. utility-scale generating capacity">Anteil Photovoltaik an der gesamten großen Kraftwerksleistung der USA (September 2026): 13 %</li><li title="Beleg im Original: 18% of that is co-located with battery storage">Davon mit Batteriespeicher am Standort kombiniert: 18 %</li></ul></article><article><div class="k">● 2026-10-27 · Kernkraft</div><h2><a href="https://www.energy.gov/articles/fact-sheet-project-uprise-delivering-president-trumps-agenda-unleash-american-nuclear" rel="noopener noreferrer" title="FACT SHEET: Project UPRISE Is Delivering On President Trump&#x27;s Agenda To Unleash American Nuclear Power">DOE: Kreditzusage über 5 Mrd. US-Dollar für Leistungssteigerungen bei Constellation-Kernkraftwerken</a></h2><p>Das DOE hat Constellation eine bedingte Kreditzusage über bis zu 5 Mrd. US-Dollar für Leistungssteigerungen in Illinois, Maryland und Pennsylvania gegeben (knapp 1,1 GW). Nach Angaben des DOE hat das Programm UPRISE (Leistungssteigerung bestehender Reaktoren) damit rund 4,7 GW identifiziert, 95 % des Ziels von 5 GW bis 2029. Gefördert werden auch die Wiederinbetriebnahme von Palisades, Crane und Duane Arnold.</p><ul><li title="Beleg im Original: approximately 4.7 gigawatts of additional nuclear capacity">Von UPRISE identifizierte zusätzliche Kernkraftleistung: rund 4,7 GW (95 % des Ziels von 5 GW bis 2029)</li><li title="Beleg im Original: conditional loan commitment of up to $5 billion">Bedingte Kreditzusage an Constellation (Oktober 2026): bis zu 5 Mrd. US-Dollar für knapp 1,1 GW zusätzliche Leistung</li><li title="Beleg im Original: Vistra (Adding 433 MW; Preserving nearly 4 GW)">Vistra: 433 MW zusätzliche Leistung, knapp 4 GW gesichert; bedingte Kreditzusage bis zu 4,2 Mrd. US-Dollar</li><li title="Beleg im Original: closed a $26.5 billion loan package">Kreditpaket für Vogtle-Leistungssteigerungen (über 300 MW) sowie Laufzeitverlängerungen Hatch und Farley, abgeschlossen Februar 2026: 26,5 Mrd. US-Dollar</li><li title="Beleg im Original: $17.5 billion American Nuclear Supply Chain Loans">Bedingte Zusage zur Finanzierung der Ausrüstung für fünf Neubauprojekte (Programm American Nuclear Supply Chain Loans): 17,5 Mrd. US-Dollar</li></ul><div class="bezug">↳ Nennt Zielwerte – noch nicht in der Plan-Ist-Tabelle</div></article><article><div class="k">● 2026-10-16 · Erneuerbare</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68324" rel="noopener noreferrer" title="U.S. small-scale solar generation has quadrupled in the last decade">USA: Stromerzeugung kleiner Solaranlagen in zehn Jahren vervierfacht</a></h2><p>Nach Schätzung der EIA stieg die Erzeugung kleiner Solaranlagen (unter 1 MW, meist Dachanlagen) in den USA in zehn Jahren von 18.812 GWh auf 92.979 GWh. Kalifornien lieferte 2025 37 %, vor Arizona, Texas, Florida und New York. Das Wachstum war 2022 mit +25 % am stärksten und hat sich seitdem verlangsamt. Die Erzeugung wird geschätzt, weil die Versorger nur Kundenzahl und Leistung erfassen.</p><ul><li title="Beleg im Original: from 18,812 gigawatthours (GWh) to 92,979 GWh">Erzeugung kleiner Solaranlagen USA: von 18.812 GWh auf 92.979 GWh in zehn Jahren (bis 2025, Schätzung der EIA)</li><li title="Beleg im Original: total generation grew by 25%">Zuwachs 2022 gegenüber Vorjahr: +25 %</li><li title="Beleg im Original: California accounted for 37% (34,411 GWh)">Kalifornien 2025: 34.411 GWh, 37 % der US-Erzeugung kleiner Solaranlagen</li><li title="Beleg im Original: from 18 gigawatts in 2024 to 20 gigawatts in 2025">Leistung kleiner Solaranlagen in Kalifornien: 18 GW (2024) auf 20 GW (2025)</li><li title="Beleg im Original: Texas grew from 391 GWh in 2016 to 5,408 GWh last year">Texas: 391 GWh (2016) auf 5.408 GWh (2025)</li></ul></article><article><div class="k">2026-10-15 · Netz &amp; Markt</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68305" rel="noopener noreferrer" title="PJM, ERCOT, and SWPP all set peak load records this summer">Rekordlasten im Sommer 2026 bei PJM, ERCOT und SWPP</a></h2><p>Laut EIA (Formular EIA-930) erreichten drei regionale Übertragungsnetzbetreiber im Sommer 2026 neue Höchstwerte der stündlichen Last: PJM 162,6 GW, ERCOT (Texas) 91,1 GW und SWPP 58,0 GW. Die meisten Spitzen fielen in regionale Hitzewellen im national heißesten Sommer seit Beginn der Aufzeichnungen. CAISO, ISO-NE, NYISO und MISO blieben knapp unter ihren bisherigen Rekorden.</p><ul><li title="Beleg im Original: PJM peaked at 162.6 gigawatts (GW) on July 2, 2026">PJM-Spitzenlast 2. Juli 2026: 162,6 GW (+1,3 % gegenüber Rekord 2025)</li><li title="Beleg im Original: at 91.1 GW on July 22, 2026, 6.5% higher">ERCOT-Spitzenlast 22. Juli 2026: 91,1 GW (+6,5 % gegenüber Rekord 2024)</li><li title="Beleg im Original: peaked at 58.0 GW on July 27, 2026, 3.5% higher">SWPP-Spitzenlast 27. Juli 2026: 58,0 GW (+3,5 % gegenüber Rekord 2023)</li><li title="Beleg im Original: MISO peaked at 121.5 gigawatts (GW) on June 30, 2026">MISO-Spitzenlast 30. Juni 2026: 121,5 GW (Rekord 2011: 127,1 GW)</li><li title="Beleg im Original: CAISO reached 50.0 GW on September 9, 2026">CAISO-Spitzenlast 9. September 2026: 50,0 GW (Rekord 2022: 51,1 GW)</li></ul></article><article><div class="k">2026-10-14 · Erneuerbare</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68304" rel="noopener noreferrer" title="Monthly wind generation in ISO-NE is about 68% higher than last year">Windstromerzeugung in Neuengland 2026 rund 68 % über Vorjahr</a></h2><p>Im Netzgebiet von ISO New England (ISO-NE, Netzbetreiber für Neuengland) lag die monatliche Windstromerzeugung Januar–September 2026 im Schnitt 68 % über dem Vorjahreszeitraum. Mit 4.619 GWh übertraf sie bereits die Jahressumme 2025. Grund ist laut EIA der Zubau: Die Windleistung der Region stieg 2026 bisher um 47 % auf 2,5 GW, nach +12 % im Jahr 2025.</p><ul><li title="Beleg im Original: first nine months of 2026 was 4,619 GWh">Windstromerzeugung ISO-NE, Januar–September 2026: 4.619 GWh (Gesamtjahr 2025: 4.533 GWh)</li><li title="Beleg im Original: an average of 68% higher">Monatliche Windstromerzeugung ISO-NE Januar–September 2026: im Schnitt +68 % zum Vorjahreszeitraum</li><li title="Beleg im Original: highest in September of this year at 668.9 gigawatthours">Höchste Monatserzeugung September 2026: 668,9 GWh, mehr als doppelt so viel wie im September 2025</li><li title="Beleg im Original: increased 47% so far in 2026 to 2.5 gigawatts">Windleistung ISO-NE: 2,5 GW, +47 % seit Jahresbeginn 2026</li><li title="Beleg im Original: October 6, 2026, at about 47.3 GWh">Tageshöchstwert Windstrom ISO-NE am 6. Oktober 2026: rund 47,3 GWh</li></ul></article><article><div class="k">2026-10-02 · Öl &amp; Gas</div><h2><a href="https://www.eia.gov/todayinenergy/detail.php?id=68225" rel="noopener noreferrer" title="U.S. natural gas production reached a record high in July 2026">US-Erdgasförderung erreicht im Juli 2026 Rekordhoch</a></h2><p>Laut Natural Gas Monthly der EIA erreichten die Bruttoentnahmen von Erdgas in den USA im Juli 2026 mit 137 Mrd. Kubikfuß pro Tag einen Rekord, den ersten des Jahres 2026. Treiber waren vor allem neue Bohrungen im Permian Basin in Texas und New Mexico. Auch vermarktete Förderung und Trockengasförderung erreichten Höchstwerte. Neue Pipelines wie die Hugh Brinson Pipeline erweitern die Transportkapazität zu den LNG-Exportterminals.</p><ul><li title="Beleg im Original: a record 137 billion cubic feet per day (Bcf/d)">Bruttoentnahmen Erdgas Juli 2026: 137 Mrd. Kubikfuß pro Tag (Rekord)</li><li title="Beleg im Original: increased by a combined 1.7 Bcf/d (3.2%)">Anstieg Bruttoentnahmen Texas und New Mexico Juni–Juli 2026: +1,7 Mrd. Kubikfuß pro Tag (+3,2 %)</li><li title="Beleg im Original: each by more than 0.1 Bcf/d">Anstieg in Louisiana, Oklahoma und North Dakota Juli 2026: jeweils mehr als 0,1 Mrd. Kubikfuß pro Tag</li></ul></article>
 <details><summary>Weniger wichtig (2) – von Claude als „gering“ eingestuft</summary><ul><li>2026-12-17 <a href="https://www.energy.gov/articles/energy-department-awards-70-million-rebuild-americas-critical-minerals-workforce" rel="noopener noreferrer">DOE vergibt 70 Mio. US-Dollar an 16 Universitäten für Bergbau-Ausbildung</a> <span class="k">– Förderung der Ausbildung im Bergbau und bei kritischen Mineralien ohne direkten Bezug zur Stromversorgung.</span></li><li>2026-10-29 <a href="https://www.eia.gov/todayinenergy/detail.php?id=68364" rel="noopener noreferrer">Kolumbien deckt wachsenden Teil seines Erdgasbedarfs mit LNG-Importen</a> <span class="k">– Die Analyse der EIA betrifft Kolumbien und enthält keine Zahlen zur Energieversorgung der USA.</span></li></ul></details>
 <p class="k">Außerdem per Titelregel aussortiert: 9 Meldungen (Kraftstoffe und Öl ohne Strombezug 6, Forschung, kein Energieversorgungsthema 2, Erläuterung zur Methodik der EIA 1).</p>
-<p class="k"><a href="impressum.html">Impressum und Datenschutz</a></p>
-</main></body></html>
+</main>
+<footer class="fuss"><div><a href="impressum.html">Impressum und Datenschutz</a></div></footer>
+</body></html>
