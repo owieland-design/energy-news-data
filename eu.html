@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jbGrsQRgmUDDlUQI82FmhLQgp32OqrvVGnJ/bz8iFd0='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4hMKi9OaS6EZAV69M3KCKmUPPuS+J93itiXneTRK/zc='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · EU</title>
 <style>
@@ -241,14 +241,14 @@
       <h1>Energy-NEWS&amp;DATA</h1>
       <div class="modus-bereich">
         <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
-        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-24T23:04">24.12.2026, 23:04 Uhr</time></span>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-24T23:29">24.12.2026, 23:29 Uhr</time></span>
       </div>
     </div>
     <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zur Stromversorgung der EU-27 – amtliche Daten von Eurostat, Meldungen
         der Europäischen Kommission und der Regulierungsagentur ACER.</p>
     <div class="laenderzeile">
       <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
-      <nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html" aria-current="page">EU</a><a href="australien.html">Australien</a></nav>
+      <nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html" aria-current="page">EU</a><a href="australien.html">Australien</a><a href="vergleich.html">Vergleich</a><a href="berichte.html">Berichte</a></nav>
     </div>
   </div>
 </header>
@@ -305,7 +305,7 @@ const ERLAUBTE_LINKS = ["https://www.nea.gov.cn/", "https://obor.nea.gov.cn/", "
   "https://www.energy.gov/", "https://www.energy-charts.info/", "https://ec.europa.eu/eurostat/", "https://pxweb.irena.org/",
   "https://eur-lex.europa.eu/", "https://energy.ec.europa.eu/", "https://ec.europa.eu/commission/presscorner/",
   "https://www.acer.europa.eu/", "https://explore.openelectricity.org.au/", "https://infrastructureaustralia.gov.au/",
-  "https://cer.gov.au/", "https://arena.gov.au/"];
+  "https://cer.gov.au/", "https://arena.gov.au/", "https://ember-energy.org/"];
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
 // ---------- Hilfsfunktionen ----------
@@ -455,8 +455,10 @@ function liniendiagramm(ziel, d) {
   // Direkte Beschriftung am Ende – bei Überschneidung mit Führungslinie auseinanderziehen.
   // Linien, die vor dem rechten Rand enden, werden direkt am letzten Punkt beschriftet –
   // eine lange Führungslinie sähe aus, als liefen die Daten weiter.
+  // enden_buendig: Reihen enden nur wenige Monate versetzt (Vergleichsseite) – alle Namen in eine Spalte.
   if (!schmal) {
-    for (const e of enden.filter((e) => e.x < rand.l + iw - 2)) {
+    const amRand = (e) => d.enden_buendig || e.x >= rand.l + iw - 2;
+    for (const e of enden.filter((e) => !amRand(e))) {
       // label_oben: links oberhalb des Punkts, wenn rechts davon eine andere Linie weiterläuft
       const t = e.s.label_oben
         ? svgEl("text", { x: e.x - 6, y: e.y - 10, "text-anchor": "end", class: "endlabel" })
@@ -465,7 +467,7 @@ function liniendiagramm(ziel, d) {
       t.appendChild(svgEl("tspan", {}, e.s.name));
       svg.appendChild(t);
     }
-    enden.splice(0, enden.length, ...enden.filter((e) => e.x >= rand.l + iw - 2));
+    enden.splice(0, enden.length, ...enden.filter(amRand));
     enden.sort((a, b) => a.y - b.y);
     const abstand = 16;
     const pos = enden.map((e) => e.y);
@@ -474,7 +476,7 @@ function liniendiagramm(ziel, d) {
     if (ueber > 0) for (let i = 0; i < pos.length; i++) pos[i] -= ueber;
     enden.forEach((e, i) => {
       const lx = rand.l + iw + 14;
-      if (Math.abs(pos[i] - e.y) > 2) {
+      if (Math.abs(pos[i] - e.y) > 2 || e.x < rand.l + iw - 2) {
         svg.appendChild(svgEl("path", { d: `M${e.x + 6},${e.y} L${lx - 4},${pos[i]}`, class: "fuehrung" }));
       }
       const t = svgEl("text", { x: lx, y: pos[i] + 4, class: "endlabel" });
