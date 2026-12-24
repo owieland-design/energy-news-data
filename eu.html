@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Sicherheit: nichts von außen laden; nur genau das eingebettete Skript (Prüfsumme) ausführen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fEstExubOCM/4RZZhVOsxYHJugW09iy9dReKTIRP8dA='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jbGrsQRgmUDDlUQI82FmhLQgp32OqrvVGnJ/bz8iFd0='; style-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Energy-NEWS&amp;DATA · EU</title>
 <style>
@@ -75,7 +75,7 @@
   .kopf h1 { font-size: 30px; letter-spacing: 0.2px; margin-bottom: 10px; color: #ffffff; text-shadow: 0 1px 8px rgba(5, 20, 40, 0.5); }
   .kopf .unterzeile { color: #d6e8fb; margin: 0; text-shadow: 0 1px 6px rgba(5, 20, 40, 0.5); }
   .laenderzeile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
-  .laender { display: flex; gap: 6px; }
+  .laender { display: flex; flex-wrap: wrap; gap: 6px; }
   .laender a { color: #d6e8fb; text-decoration: none; font-size: 14px; font-weight: 600; padding: 4px 12px;
                border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; }
   .laender a[aria-current="page"] { color: #0a2342; background: #ffffff; border-color: #ffffff; }
@@ -193,6 +193,23 @@
   .saeule.aktiv { opacity: 0.75; }
   .saeule.schnitt { opacity: 0.55; }
   rect[tabindex]:focus { outline: none; }
+  /* Vergleichsseite: waagerechte Balken je Region, Tabelle zur Vergleichbarkeit */
+  .balken-zeile { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; padding: 7px 0; }
+  .balken-kopf { flex: 0 0 100%; font-size: 13px; color: var(--text2); }
+  .balken-kopf strong { color: var(--text); font-size: 14px; margin-right: 8px; }
+  .balken-spur { flex: none; min-width: 3px; width: calc((100% - 190px) * var(--anteil, 1)); }
+  .balken-spur:focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; border-radius: 4px; }
+  .balken-balken { display: flex; gap: 2px; height: 20px; }
+  .balken-teil { flex: 1 1 0; min-width: 0; }
+  .balken-teil:last-child { border-radius: 0 4px 4px 0; }
+  .balken-wert { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .balken-leer { flex: 0 0 100%; font-size: 13px; color: var(--text2); border: 1px dashed var(--achse);
+                 border-radius: 4px; padding: 5px 10px; }
+  @media (max-width: 640px) { .balken-spur { width: calc(100% * var(--anteil, 1)); } .balken-wert { flex: 0 0 100%; } }
+  .abgrenzung { overflow-x: auto; }
+  .abgrenzung table { width: 100%; }
+  .abgrenzung th, .abgrenzung td { white-space: normal; text-align: left; vertical-align: top; min-width: 130px; padding: 6px 10px 6px 0; }
+  .abgrenzung td:first-child { font-weight: 600; min-width: 80px; }
   .hinweis { color: var(--text2); font-size: 13px; margin: 8px 0 4px; }
   details { font-size: 13px; color: var(--text2); margin: 4px 0; }
   summary { cursor: pointer; }
@@ -224,14 +241,14 @@
       <h1>Energy-NEWS&amp;DATA</h1>
       <div class="modus-bereich">
         <button type="button" id="modus" class="modus-knopf" aria-label="Hell/Dunkel umschalten"></button>
-        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-24T22:09">24.12.2026, 22:09 Uhr</time></span>
+        <span class="aktualisiert">Aktualisiert<br><time datetime="2026-12-24T23:04">24.12.2026, 23:04 Uhr</time></span>
       </div>
     </div>
     <p class="unterzeile" id="oben">Aktuelle Zahlen und Meldungen zur Stromversorgung der EU-27 – amtliche Daten von Eurostat, Meldungen
         der Europäischen Kommission und der Regulierungsagentur ACER.</p>
     <div class="laenderzeile">
       <!-- Länderauswahl: Links kommen aus seite.py (LAENDER) -->
-      <nav class="laender" aria-label="Land"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html" aria-current="page">EU</a><a href="australien.html">Australien</a></nav>
+      <nav class="laender" aria-label="Länder, Vergleich und Berichte"><a href="china.html">China</a><a href="indien.html">Indien</a><a href="usa.html">USA</a><a href="eu.html" aria-current="page">EU</a><a href="australien.html">Australien</a></nav>
     </div>
   </div>
 </header>
@@ -572,9 +589,70 @@ function saeulendiagramm(ziel, d) {
   ziel.replaceChildren(huelle);
 }
 
+// ---------- Waagerechte Balken je Region (Vergleichsseite) ----------
+// Je Zeile: Name, Zusatz (Stand/Quelle), gestapelte Teile, Endwert als Text. Zeile mit "leer": Lücke mit Begründung.
+
+function balkendiagramm(ziel, d) {
+  const max = d.max || Math.max(...d.zeilen.map((z) => (z.teile || []).reduce((s, t) => s + t.wert, 0)));
+  const huelle = el("div", { class: "balken", role: "group", "aria-label": d.titel });
+  for (const z of d.zeilen) {
+    const zeile = el("div", { class: "balken-zeile" });
+    const kopf = el("div", { class: "balken-kopf" });
+    kopf.appendChild(el("strong", {}, z.name));
+    kopf.appendChild(el("span", {}, z.zusatz));
+    zeile.appendChild(kopf);
+    if (z.leer) {
+      zeile.appendChild(el("div", { class: "balken-leer" }, z.leer));
+      huelle.appendChild(zeile);
+      continue;
+    }
+    const teile = z.teile.filter((t) => t.wert > 0);
+    const summe = teile.reduce((s, t) => s + t.wert, 0);
+    const spur = el("div", { class: "balken-spur", tabindex: "0", role: "img",
+      "aria-label": `${z.name}: ` + teile.map((t) => `${t.name} ${zahl(t.wert)} ${d.einheit}`).join(", ") });
+    const balken = el("div", { class: "balken-balken" });
+    zeile.style.setProperty("--anteil", String(summe / max));   // Breite in der Vorlage, Endwert steht direkt daneben
+    for (const t of teile) {
+      const s = el("div", { class: "balken-teil" });
+      s.style.flexGrow = String(t.wert);
+      s.style.background = t.farbe;
+      balken.appendChild(s);
+    }
+    spur.appendChild(balken);
+    const zeige = (cx, cy) => zeigeTooltip(`${z.name} · ${z.zusatz}`,
+      teile.map((t) => ({ farbe: t.farbe, name: t.name, wert: `${zahl(t.wert)} ${d.einheit}`, notiz: t.notiz })), cx, cy);
+    spur.addEventListener("pointermove", (ev) => zeige(ev.clientX, ev.clientY));
+    spur.addEventListener("focus", () => { const r = spur.getBoundingClientRect(); zeige(r.left + 40, r.bottom); });
+    spur.addEventListener("pointerleave", versteckeTooltip);
+    spur.addEventListener("blur", versteckeTooltip);
+    zeile.appendChild(spur);
+    zeile.appendChild(el("div", { class: "balken-wert" }, z.anzeige));
+    huelle.appendChild(zeile);
+  }
+  ziel.replaceChildren(huelle);
+}
+
+function balkenTabelle(d) {
+  const t = el("table"), kopf = el("tr");
+  for (const h of ["Region", "Stand", ...d.legende.map((l) => `${l.name} (${d.einheit})`)]) kopf.appendChild(el("th", {}, h));
+  t.appendChild(kopf);
+  for (const z of d.zeilen) {
+    const r = el("tr");
+    r.appendChild(el("td", {}, z.name));
+    r.appendChild(el("td", {}, z.zusatz));
+    for (const l of d.legende) {
+      const teil = (z.teile || []).find((q) => q.name === l.name);
+      r.appendChild(el("td", {}, teil ? zahl(teil.wert) : "–"));
+    }
+    t.appendChild(r);
+  }
+  return t;
+}
+
 // ---------- Tabellenansicht ----------
 
 function tabelle(d) {
+  if (d.typ === "balken") return balkenTabelle(d);
   const t = el("table");
   const kopf = el("tr");
   if (d.typ === "saeulen") {
@@ -716,7 +794,7 @@ function newsKasten(eintraege) {
 // Sprungmarken zu den Abschnitten; der sichtbare Abschnitt wird hervorgehoben.
 
 function menue() {
-  const ziele = [["kacheln", "Überblick"], ["planziele", "Ziel und Ist"],
+  const ziele = [["kacheln", "Überblick"], ["vergleichbarkeit", "Vergleichbarkeit"], ["planziele", "Ziel und Ist"],
     ...DATEN.diagramme.map((d, i) => [`diagramm-${i + 1}`, d.kurz || d.titel]),
     ["neuigkeiten", "Neuigkeiten"], ["quellen-abschnitt", "Quellen"]];
   const ul = document.querySelector("#navi ul");
@@ -768,10 +846,10 @@ function menue() {
 
 function legende(d) {
   const l = el("div", { class: "legende" });
-  const eintraege = d.typ === "saeulen" ? d.panels : d.serien;
+  const eintraege = d.typ === "saeulen" ? d.panels : d.typ === "balken" ? d.legende : d.serien;
   for (const s of eintraege) {
     const e = el("span", { class: "legende-eintrag" });
-    const art = d.typ === "saeulen" ? "legende-feld" : s.nur_punkt ? "legende-ziel" : s.gestrichelt ? "legende-strich" : "legende-linie";
+    const art = d.typ === "saeulen" || d.typ === "balken" ? "legende-feld" : s.nur_punkt ? "legende-ziel" : s.gestrichelt ? "legende-strich" : "legende-linie";
     const k = el("span", { class: art });
     k.style.background = s.farbe;
     k.style.borderColor = s.farbe;
@@ -865,7 +943,7 @@ function baue() {
     karte.appendChild(el("h2", {}, d.titel));
     karte.appendChild(el("p", { class: "untertitel" }, d.untertitel));
     // Säulenfelder tragen ihren Namen selbst – dort keine zusätzliche Legende
-    if (d.typ !== "saeulen" && d.serien.length > 1) karte.appendChild(legende(d));
+    if (d.typ !== "saeulen" && (d.typ === "balken" ? d.legende : d.serien).length > 1) karte.appendChild(legende(d));
     const flaeche = el("div", { class: "flaeche" });
     karte.appendChild(flaeche);
     const hinweis = el("p", { class: "hinweis" }, d.hinweis);
@@ -877,8 +955,10 @@ function baue() {
     details.appendChild(box);
     karte.appendChild(details);
     bereich.appendChild(karte);
-    zeichner.push(() => (d.typ === "saeulen" ? saeulendiagramm : liniendiagramm)(flaeche, d));
+    zeichner.push(() => (d.typ === "saeulen" ? saeulendiagramm : d.typ === "balken" ? balkendiagramm : liniendiagramm)(flaeche, d));
   }
+
+  if (DATEN.ziele_unten) bereich.after(plan);   // Vergleichsseite: erst die Diagramme, dann die Ziele
 
   // Quellenliste
   const liste = document.getElementById("quellen");
